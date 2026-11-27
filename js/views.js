@@ -21,6 +21,25 @@ function chart(el,pts,unit,fmt){if(!el||!pts.length)return;let hi=-1,X=null;
  el.onpointerdown=pick;el.onpointermove=e=>{if(e.buttons||e.pointerType==='mouse')pick(e)};
  draw();try{new ResizeObserver(draw).observe(el)}catch(e){}}
 
+/* ---------- hồi phục nhóm cơ: số giờ kể từ set làm việc cuối (lý tưởng nghỉ 48–72 giờ) ---------- */
+const REC_LO=48,REC_HI=72,REC_MAX=96;
+function lastByGroup(){const m={},put=(g,t)=>{if(g==='Cardio'||g==='Khác')return;if(!(m[g]>=t))m[g]=t};
+ for(const w of D.workouts)for(const e of w.exercises)if(e.sets.some(s=>s.t!=='w'))put(exOf(e.exId).group,w.end||w.start);
+ const a=D.active;if(a&&!a.editId)for(const e of a.exercises)if(e.sets.some(s=>s.done&&s.t!=='w'))put(exOf(e.exId).group,Date.now());
+ return m}
+const recSt=h=>h<REC_LO?'wait':h<=REC_HI?'ok':'long';
+const recHrs=h=>h<1?'vừa xong':Math.floor(h)+' giờ';
+function recBody(){const m=lastByGroup(),now=Date.now(),gs=GROUPS.filter(g=>m[g]!=null);
+ if(!gs.length)return '<p class="empty">Chưa có set nào. Tập xong buổi đầu tiên, app sẽ đếm giờ nghỉ cho từng nhóm cơ.</p>';
+ const lo=REC_LO/REC_MAX*100,hi=REC_HI/REC_MAX*100;
+ return `<div class="rec">${gs.map(g=>{const h=Math.max(0,(now-m[g])/36e5),st=recSt(h),x=Math.min(h,REC_MAX)/REC_MAX*100;
+  const note=st==='wait'?`còn ${Math.ceil(REC_LO-h)} giờ nữa`:st==='ok'?`lý tưởng để tập`:h>=REC_MAX?`đã ${Math.floor(h/24)} ngày`:`nên tập lại`;
+  return `<div class="rec-r ${st}"><span>${g}</span><div class="rec-b"><em style="left:${lo}%;width:${hi-lo}%"></em><i style="width:${x}%"></i></div><b>${recHrs(h)}<small>${note}</small></b></div>`}).join('')}</div>
+ <div class="leg"><span><i class="wait"></i>Dưới ${REC_LO} giờ: đang hồi phục</span><span><i class="ok"></i>${REC_LO}–${REC_HI} giờ: lý tưởng</span><span><i class="long"></i>Trên ${REC_HI} giờ</span></div>`}
+/* nhóm cơ của routine hôm nay còn đang hồi phục (dưới 48 giờ) */
+function recWarn(items){const m=lastByGroup(),now=Date.now(),gs=[...new Set(items.map(it=>exOf(it.exId).group))].filter(g=>m[g]!=null&&(now-m[g])/36e5<REC_LO);
+ return gs.length?`<p class="hwarn">${gs.map(g=>`${g} mới tập ${recHrs((now-m[g])/36e5)} trước`).join(' · ')} — chưa đủ ${REC_LO} giờ nghỉ.</p>`:''}
+
 /* ---------- views: home ---------- */
 function vHome(){
  const now=new Date(),today=now.getDay(),mon=startOfWeek(now);
@@ -34,12 +53,12 @@ function vHome(){
  else if(!standalone&&!D.settings.hintOff)hint=`<div class="hint"><p>Dùng như app: trong Safari bấm nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, rồi luôn mở từ biểu tượng đó (dữ liệu của tab Safari và của app là tách riêng).</p><button class="icon" data-act="hint-off" aria-label="Ẩn">${ICON.x}</button></div>`;
  if(!hint&&!embed&&needBackup())hint=`<div class="hint"><p>Dữ liệu chỉ nằm trên máy này${backupAt()?', lần sao lưu gần nhất '+fmtDate(backupAt()):''}. <button class="link" data-act="export">Xuất bản sao lưu</button> vào Tệp / iCloud Drive, hoặc bật đồng bộ trong Cài đặt.</p><button class="icon" data-act="bk-later" aria-label="Nhắc lại sau">${ICON.x}</button></div>`;
  const tr0=todays[0];
- const hero=tr0?`<div class="hero"><div class="hero-h"><small>Hôm nay · ${DAYF[today]}</small><button class="link" data-act="r-edit" data-id="${tr0.id}" aria-label="Sửa routine ${esc(tr0.name)}">${ICON.edit} Sửa</button></div><h3>${esc(tr0.name)}</h3><p class="hsum">${(t=>`${t.ex} bài · ${t.n} set${t.v?' · '+fmtVol(t.v)+' kg khối lượng':''}`)(planTotals(tr0.items))}</p><p>${tr0.items.map(it=>esc(exOf(it.exId).name.replace(/\s*\(.*\)/,''))).join(' · ')}</p><button class="btn red block" data-act="start-routine" data-id="${tr0.id}">Bắt đầu ${esc(tr0.name)}</button><button class="btn alt block" data-act="start-empty">Buổi trống</button></div>`
+ const hero=tr0?`<div class="hero"><div class="hero-h"><small>Hôm nay · ${DAYF[today]}</small><button class="link" data-act="r-edit" data-id="${tr0.id}" aria-label="Sửa routine ${esc(tr0.name)}">${ICON.edit} Sửa</button></div><h3>${esc(tr0.name)}</h3><p class="hsum">${(t=>`${t.ex} bài · ${t.n} set${t.v?' · '+fmtVol(t.v)+' kg khối lượng':''}`)(planTotals(tr0.items))}</p><p>${tr0.items.map(it=>esc(exOf(it.exId).name.replace(/\s*\(.*\)/,''))).join(' · ')}</p>${recWarn(tr0.items)}<button class="btn red block" data-act="start-routine" data-id="${tr0.id}">Bắt đầu ${esc(tr0.name)}</button><button class="btn alt block" data-act="start-empty">Buổi trống</button></div>`
  :`<div class="hero"><small>Hôm nay · ${DAYF[today]}</small><h3>Ngày tự do</h3><p>Không có routine nào xếp cho hôm nay.</p><button class="btn red block" data-act="start-empty">Bắt đầu buổi trống</button></div>`;
  const rcard=r=>`<div class="card rc"><div class="rc-h"><b>${esc(r.name)}</b><span class="days">${(r.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>DAY[d]).join(' ')}</span><button class="icon" data-act="r-edit" data-id="${r.id}" aria-label="Sửa routine">${ICON.dots}</button></div><p>${(t=>`${t.ex} bài · ${t.n} set${t.v?' · '+fmtVol(t.v)+' kg':''}`)(planTotals(r.items))} — ${r.items.slice(0,4).map(it=>esc(exOf(it.exId).name.replace(/\s*\(.*\)/,''))).join(', ')}${r.items.length>4?'…':''}</p><button class="btn block" data-act="start-routine" data-id="${r.id}">Bắt đầu</button></div>`;
  return `<header class="top"><h1 class="brand">${LOGO}GGym</h1><button class="icon" data-act="settings" aria-label="Cài đặt">${ICON.cog}</button></header>`+hint+
  `<section class="week"><div class="plates">${plates}</div><div class="wsum"><div><b>${wk.length}</b>buổi tuần này</div><div><b>${fmtVol(wk.reduce((a,w)=>a+wVol(w),0))}</b>kg volume</div><div><b>${durS(wk.reduce((a,w)=>a+(w.end-w.start),0))}</b>thời gian</div></div></section>`+
- hero+`<h2>Routine</h2>`+(todays.slice(1).concat(others).map(rcard).join('')||'')+
+ hero+`<h2>Hồi phục nhóm cơ</h2><p class="mute small" style="margin:4px 0 0">Số giờ kể từ set làm việc cuối của mỗi nhóm cơ (tính từ lúc kết thúc buổi). Nghỉ ${REC_LO}–${REC_HI} giờ là lý tưởng để cơ hồi phục.</p><div class="card" id="rec">${recBody()}</div>`+`<h2>Routine</h2>`+(todays.slice(1).concat(others).map(rcard).join('')||'')+
  `<button class="btn ghost block" data-act="r-new">+ Routine mới</button>`;
 }
 

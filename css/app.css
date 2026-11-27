@@ -335,3 +335,16 @@ label.btn{cursor:pointer;position:relative}
 .card .prs li:last-child{border:0}
 @media (prefers-reduced-motion:reduce){.demo{aspect-ratio:3/1}.demo img{position:static;width:50%;height:100%;float:left}.demo img+img{animation:none}#sheet .panel{animation:none}#rest .rp i,#toast,.sw::after{transition:none}}
 @media (max-width:360px){.row{grid-template-columns:30px minmax(0,1fr) 64px 54px 42px;gap:4px}.prev{font-size:13px}}
+/* hồi phục nhóm cơ */
+.rec{display:grid;gap:12px}
+.rec-r{display:grid;grid-template-columns:72px minmax(0,1fr) 108px;gap:10px;align-items:center;font-size:14px}
+.rec-r>b{font:700 18px/1 var(--fc);font-variant-numeric:tabular-nums;text-align:right}
+.rec-r small{display:block;font-size:12px;font-weight:500;font-family:'Be Vietnam Pro',sans-serif;margin-top:2px;white-space:nowrap;color:var(--mute)}
+.rec-b{position:relative;height:10px;border-radius:5px;background:var(--card2);overflow:hidden}
+.rec-b em{position:absolute;top:0;bottom:0;background:var(--grnbg)}
+.rec-b i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.rec-r.wait .rec-b i,.leg i.wait{background:var(--yel)}
+.rec-r.ok .rec-b i,.leg i.ok{background:var(--grn)}
+.rec-r.long .rec-b i,.leg i.long{background:var(--mute)}
+.rec-r.wait small{color:var(--yel)}.rec-r.ok small{color:var(--grn)}
+.hero p.hwarn{color:var(--yel);opacity:1;font-weight:600;font-size:13px;margin-top:8px}

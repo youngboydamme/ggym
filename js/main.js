@@ -219,7 +219,10 @@ function tick(){const a=D.active;if(a){const sec=((a.editId?a.end:Date.now())-a.
 setInterval(tick,500);
 let wl=null;async function wake(){try{const want=D.settings.wake&&D.active&&S.view==='workout'&&document.visibilityState==='visible';
  if(want&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!want&&wl){await wl.release();wl=null}}catch(e){wl=null}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();wake();scheduleSync(300)}});
+/* cập nhật số giờ hồi phục ở trang Tập (chỉ thay nội dung thẻ, không vẽ lại cả trang) */
+function recRefresh(){const r=$('#rec');if(r)r.innerHTML=recBody()}
+setInterval(recRefresh,60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();wake();recRefresh();scheduleSync(300)}});
 window.addEventListener('online',()=>scheduleSync(300));
 
 /* ---------- boot ---------- */
