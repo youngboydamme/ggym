@@ -78,7 +78,8 @@ function importBody(rows){
  <p class="lbl">Lần đo mới nhất trong file · ${dm(L.d)}</p><table class="cmp"><tbody>${got.filter(m=>m.g!=='seg').map(m=>`<tr><td>${m.l}<small>cột “${esc(String(head[cols[m.k]]).trim())}”</small></td><td><b>${L[m.k]!=null?bmFmt(m,L[m.k]):'—'}</b> <span class="mute small">${m.u}</span></td></tr>`).join('')}</tbody></table>${got.some(m=>m.g==='seg')?`<p class="lbl">Từng vùng · nhận ${got.filter(m=>m.g==='seg').length}/20 cột</p>${segTable(L,null)}`:''}
  <button class="btn red block" data-act="bimp-ok">Nhập ${ok.length} lần đo</button><button class="btn block" data-act="close">Huỷ</button>`,'tall')}
 let xlsxP=null;
-const loadXLSX=()=>xlsxP||(xlsxP=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>window.XLSX?ok(window.XLSX):no();s.onerror=()=>{xlsxP=null;no()};document.head.appendChild(s)}));
+const loadXLSX=()=>xlsxP||(xlsxP=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);/* SheetJS 0.20.3 (bản 0.18.5 trên cdnjs có lỗ hổng prototype pollution / ReDoS khi đọc file); integrity = SRI, CDN bị sửa file thì trình duyệt không chạy */
+ const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.integrity='sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';s.crossOrigin='anonymous';s.referrerPolicy='no-referrer';s.onload=()=>window.XLSX?ok(window.XLSX):no();s.onerror=()=>{xlsxP=null;no()};document.head.appendChild(s)}));
 async function readBodyFile(file){
  if(/\.xlsx?$|\.xlsm$/i.test(file.name)||/spreadsheet|excel/.test(file.type)){
   let X;try{toast('Đang đọc file Excel…');X=await loadXLSX()}catch(e){return toast('Cần có mạng ở lần đầu đọc file Excel')}

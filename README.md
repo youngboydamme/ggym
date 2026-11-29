@@ -53,6 +53,13 @@ App có 4 tab: **Tập**, **Lịch sử**, **Bài tập**, **Cơ thể**, cùng 
 
 Publishable key (anon key) được thiết kế để đặt công khai trong app. Dữ liệu được bảo vệ bằng Row Level Security: mỗi tài khoản chỉ đọc và ghi được dòng của chính mình, và không có quyền xoá.
 
+### Bảo mật
+
+- `index.html` có Content-Security-Policy: chỉ chạy script của app (và SheetJS từ `cdn.sheetjs.com`, có kiểm tra SRI), chỉ gọi mạng tới `*.supabase.co` và `wger.de`. Dùng Supabase tự host hoặc tên miền riêng thì thêm tên miền đó vào `connect-src`.
+- Dữ liệu từ file sao lưu, đồng bộ hay API wger luôn được escape trước khi đưa vào HTML; link ảnh / video chỉ nhận `https://wger.de/media/…` hoặc ảnh free-exercise-db.
+- File SQL thu hồi quyền của role `anon` và giới hạn mỗi dòng `ggym_items` ≤ 256 KB. Sau khi cập nhật app, chạy lại `supabase/ggym.sql` một lần.
+- Vì ai có link app cũng tự đăng ký được, nên trong Supabase: bật **Confirm email** (hoặc tắt **Allow new users to sign up** nếu chỉ dùng cá nhân), đặt độ dài mật khẩu tối thiểu ≥ 8, và bật CAPTCHA nếu mở cho nhiều người.
+
 ### Cách đồng bộ hoạt động
 
 - Mỗi buổi tập / lần đo / routine / bài tập là **1 dòng** trong bảng `ggym_items` (`kind`, `id`, `data` jsonb, `u` = thời điểm sửa). Mục đã xoá là dòng `kind = 'del'`; cài đặt, thời gian nghỉ và buổi đang tập nằm ở dòng `kind = 'meta'`.

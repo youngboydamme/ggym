@@ -77,6 +77,16 @@ create policy ggym_items_update on public.ggym_items
   for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 -- Không có policy DELETE, như ggym_docs.
 
+-- Giới hạn kích thước mỗi dòng: publishable key là công khai và ai cũng tự đăng ký được,
+-- nên chặn việc nhét dữ liệu khổng lồ vào database. 1 buổi tập chỉ vài KB.
+-- NOT VALID: không kiểm tra lại dòng cũ, chỉ áp dụng cho dòng ghi mới.
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'ggym_items_size') then
+    alter table public.ggym_items add constraint ggym_items_size
+      check (length(id) <= 100 and (data is null or octet_length(data::text) <= 262144)) not valid;
+  end if;
+end $$;
+
 -- Ghi đè chỉ khi bản gửi lên mới hơn (u lớn hơn hoặc bằng): hai máy gửi cùng lúc
 -- thì bản sửa sau thắng, bản cũ bị bỏ qua thay vì đè lên.
 create or replace function public.ggym_items_write() returns trigger
@@ -116,6 +126,10 @@ select d.user_id, 'meta', 'doc',
        coalesce((d.doc ->> 'mt')::numeric, 0)::bigint
 from public.ggym_docs d
 on conflict (user_id, kind, id) do nothing;
+
+-- Người chưa đăng nhập (role anon) không cần quyền gì trên dữ liệu: RLS đã chặn,
+-- thu hồi luôn quyền bảng cho chắc (app chỉ gọi bằng token đăng nhập).
+revoke all on public.ggym_docs, public.ggym_items from anon;
 
 -- ---------------------------------------------------------------------
 -- Views phân tích (security_invoker: người dùng app chỉ thấy dữ liệu của mình;
@@ -226,3 +240,5 @@ select
 from public.ggym_live d
 cross join lateral (select d.data) as bb(b)
 where d.kind = 'body';
+
+revoke all on public.ggym_live, public.ggym_workouts, public.ggym_sets, public.ggym_body from anon;

@@ -49,7 +49,7 @@ const A={
  exswap:d=>{const i=+d.i;openPicker(id=>{D.active.exercises[i].exId=id;save();render()},'Thay bằng bài')},
  exdel:d=>{D.active.exercises.splice(+d.i,1);save();closeSheet();render()},
  addex:()=>openPicker(id=>{const n=Math.max(3,(exHistory(id,D.active.editId,D.active.start)[0]||{sets:[]}).sets.length);D.active.exercises.push({exId:id,sets:Array.from({length:Math.min(n,6)},blank)});save();render();setTimeout(()=>scrollTo(0,document.body.scrollHeight),60)}),
- exinfo:d=>{const id=d.id,all=!!d.all,h=exHistory(id),b=best(h.flatMap(x=>x.sets)),ty=tyId(id);sheet(`<h3>${esc(exOf(id).name)}</h3>${demoHtml(exOf(id))}<div style="margin-top:14px">${exTiles(ty,b,ty==='wr'?null:h.length)}</div><p class="lbl">${all?'Tất cả các buổi':'Các buổi gần nhất'}</p>${h.slice(0,all?h.length:5).map(sessHtml).join('')||'<p class="empty">Chưa tập bài này.</p>'}${h.length>5&&!all?`<button class="btn block" data-act="exinfo" data-id="${id}" data-all="1" style="margin-top:10px">Xem tất cả ${h.length} buổi</button>`:''}`,'tall')},
+ exinfo:d=>{const id=d.id,all=!!d.all,h=exHistory(id),b=best(h.flatMap(x=>x.sets)),ty=tyId(id);sheet(`<h3>${esc(exOf(id).name)}</h3>${demoHtml(exOf(id))}<div style="margin-top:14px">${exTiles(ty,b,ty==='wr'?null:h.length)}</div><p class="lbl">${all?'Tất cả các buổi':'Các buổi gần nhất'}</p>${h.slice(0,all?h.length:5).map(sessHtml).join('')||'<p class="empty">Chưa tập bài này.</p>'}${h.length>5&&!all?`<button class="btn block" data-act="exinfo" data-id="${esc(id)}" data-all="1" style="margin-top:10px">Xem tất cả ${h.length} buổi</button>`:''}`,'tall')},
  'ref-pick':d=>{const e=exOf(d.id);S.refEx=d.id;S.rq=e.name.replace(/\(.*?\)/g,'').split(/\s+/).filter(w=>w.length>2).slice(0,2).join(' ');
   S.rsrc=S.rsrc||'wger';refSheet()},
  'ref-src':d=>{S.rsrc=d.k;refSheet()},
@@ -112,7 +112,7 @@ const A={
   save();render()},
  'body-open':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;
   sheet(`<h3>${fmtDate(b.d)}</h3><table class="cmp" style="margin-bottom:8px"><tbody>${BM.filter(m=>m.g!=='seg'&&b[m.k]).map(m=>`<tr><td>${m.l}<small>${m.en}</small></td><td><b>${bmFmt(m,b[m.k])}</b> <span class="mute small">${m.u}</span></td></tr>`).join('')}</tbody></table>${hasSeg(b)?`<p class="lbl">Từng vùng</p>${segTable(b,null)}<div style="height:10px"></div>`:''}
-  <button class="btn block" data-act="body-edit" data-id="${b.id}">Sửa lần đo này</button><button class="btn block danger" style="background:none" data-act="body-del" data-id="${b.id}">Xoá lần đo này</button>`)},
+  <button class="btn block" data-act="body-edit" data-id="${esc(b.id)}">Sửa lần đo này</button><button class="btn block danger" style="background:none" data-act="body-del" data-id="${esc(b.id)}">Xoá lần đo này</button>`)},
  'body-edit':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;closeSheet();S.bmore=isIB(b);S.bseg=hasSeg(b);S.btape=hasTape(b);render();
   for(const m of BM){const el=$('#b-'+m.k);if(el)el.value=b[m.k]?fx(b[m.k]):''}$('#bd').value=ymd(new Date(b.d));scrollTo(0,0);toast('Sửa số rồi bấm Ghi số đo')},
  'bimp-tpl':()=>bodyTemplate(),
@@ -153,6 +153,8 @@ document.addEventListener('input',e=>{const t=e.target,f=t.dataset.f;if(!f)retur
  else if(f==='rname'&&S.draft){S.draft.name=t.value}
  else if(f==='pv'&&S.draft){const k=t.dataset.k;if(k==='tm')t.value=typeDur(t.value);S.draft.items[t.dataset.i].plan[t.dataset.j][k]=t.value;const rs=$('#r-sum');if(rs)rs.innerHTML=rSumHtml(planTotals(S.draft.items))}
  else if(f==='refq'){S.rq=t.value;if(S.rsrc==='wger'){clearTimeout(wgT);wgT=setTimeout(wgSearch,450)}else $('#reflist').innerHTML=refList()}});
+/* video minh hoạ lỗi (link hỏng / offline) thì bỏ đi; thay cho onerror inline vì CSP chặn script inline */
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='VIDEO')t.remove()},true);
 document.addEventListener('change',async e=>{const t=e.target,f=t.dataset.f;if(f!=='imp-json'&&f!=='imp-body')return;const file=t.files&&t.files[0];if(!file)return;
  if(f==='imp-body'){t.value='';try{await readBodyFile(file)}catch(err){toast('Không đọc được file')}return}
  let txt='';try{txt=await file.text()}catch(err){return toast('Không đọc được file')}t.value='';importJSON(txt)});
