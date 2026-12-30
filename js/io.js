@@ -93,7 +93,8 @@ async function readBodyFile(file){
  importBody(parseCSV(txt,dl))}
 function bodyTemplate(){const head=['Ngày','Cân nặng (kg)','% mỡ','Cơ xương (kg)','Khối mỡ (kg)','Mỡ nội tạng','Nước (L)','BMR (kcal)','Điểm InBody','Protein (kg)','Khoáng chất (kg)','FFM (kg)','BMI','WHR'].concat(['Nạc','Mỡ'].flatMap(k=>['tay T','tay P','thân','chân T','chân P'].flatMap(v=>[`${k} ${v} (kg)`,`${k} ${v} (%)`])));
  saveFile('ggym-mau-so-do.csv','﻿'+head.join(',')+'\r\n','text/csv')}
-async function saveFile(name,txt,type){let file=null;try{file=new File([txt],name,{type})}catch(e){}
+/* direct: tải thẳng về máy, không mở bảng chia sẻ (dùng trên PC) */
+async function saveFile(name,txt,type,direct){let file=null;try{if(!direct)file=new File([txt],name,{type})}catch(e){}
  try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Đã tải '+name)}catch(e){toast('Thiết bị không cho tải file')}}
 function settingsSheet(){const st=D.settings;

@@ -29,7 +29,7 @@ function doFinish(){
   exercises:a.exercises.map(e=>({exId:e.exId,sets:e.sets.filter(s=>s.done).map(s=>packSet(s,tyId(e.exId)))})).filter(e=>e.sets.length)};
  w.prs=computePRs(w);
  D.workouts=D.workouts.filter(x=>x.id!==w.id);D.workouts.push(w);D.workouts.sort((x,y)=>y.start-x.start);
- D.active=null;save();S.view=null;S.tab='history';S.hv='log';S.hm=mKey(w.start);render();scrollTo(0,0);summary(w);
+ D.active=null;save();S.view=null;S.tab='history';S.hv='log';S.hm=mKey(w.start);S.wid=w.id;render();scrollTo(0,0);summary(w);
 }
 function summary(w){const prs=w.prs||[];
  sheet(`<p class="lbl" style="margin-top:4px">Đã lưu buổi tập</p><h3>${esc(w.name)}</h3><div class="tiles t3"><div><b>${durS(w.end-w.start)||'1p'}</b><span>thời gian</span></div><div><b>${fmtVol(wVol(w))}</b><span>kg volume</span></div><div><b>${wSets(w)}</b><span>set</span></div></div>

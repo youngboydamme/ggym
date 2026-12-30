@@ -93,6 +93,9 @@ function updWk(i,j){const t=wkTotals(),v=$('#wk-vol'),n=$('#wk-sets');if(v)v.tex
 
 /* ---------- views: history ---------- */
 const histSeg=()=>`<div class="seg hv"><button class="${S.hv!=='stats'?'on':''}" data-act="hv" data-k="log">Buổi tập</button><button class="${S.hv==='stats'?'on':''}" data-act="hv" data-k="stats">Thống kê</button></div>`;
+/* số tuần tập liên tiếp tính đến tuần này (tuần này chưa tập thì tính từ tuần trước) */
+function weekStreak(){const ws=D.workouts,W7=7*864e5;let b=startOfWeek(new Date()).getTime()+W7,a=b-W7,streak=0;const has=(x,y)=>ws.some(w=>w.start>=x&&w.start<y);
+ if(!has(a,b)){b=a;a-=W7}while(has(a,b)){streak++;b=a;a-=W7}return streak}
 function vHistory(){
  if(S.hv==='stats')return hdr('Lịch sử')+histSeg()+vStats();
  const ws=D.workouts,now=new Date(),cur=mKey(+now),lo=Math.min(cur,...ws.map(w=>mKey(w.start)));
@@ -108,8 +111,7 @@ function vHistory(){
  const cal=`<div class="card"><div class="calh"><button class="icon" data-act="hm" data-d="-1" ${hmv>lo?'':'disabled'} aria-label="Tháng trước">${ICON.back}</button><button class="calt" data-act="hm-pick">Tháng ${m+1}, ${y} ${ICON.down}</button><button class="icon fwd" data-act="hm" data-d="1" ${hmv<cur?'':'disabled'} aria-label="Tháng sau">${ICON.back}</button></div>
   <div class="cal">${cells}</div><p class="msum">${mws.length?`<b>${mws.length}</b> buổi · <b>${fmtVol(mv)}</b> kg · <b>${durS(mt)}</b>`:'Chưa có buổi tập nào trong tháng này'}</p></div>`;
  const m30=ws.filter(w=>w.start>Date.now()-30*864e5).length;
- const W7=7*864e5;let b=startOfWeek(now).getTime()+W7,a=b-W7,streak=0;const has=(x,y)=>ws.some(w=>w.start>=x&&w.start<y);
- if(!has(a,b)){b=a;a-=W7}while(has(a,b)){streak++;b=a;a-=W7}
+ const streak=weekStreak();
  let list=mws.length?`<p class="mon">Các buổi tháng ${m+1}</p>`:'';
  for(const w of mws){
   const prs=(w.prs||[]).length;
@@ -127,7 +129,7 @@ const SM={vol:{l:'Volume',f:wVol,u:v=>fmtVol(v)+' kg',t:v=>v>=1000?fx(r1(v/1000)
  n:{l:'Buổi',f:()=>1,u:v=>v+' buổi',t:v=>String(Math.round(v))}};
 const SP={30:'30 ngày',90:'3 tháng',365:'1 năm'};
 function groupSets(ws){const m={};for(const w of ws)for(const e of w.exercises){const g=exOf(e.exId).group;if(g==='Cardio')continue;for(const s of e.sets)if(s.t!=='w')m[g]=(m[g]||0)+1}return m}
-function statBuckets(){const sp=S.sp||30,now=new Date(),out=[];
+function statBuckets(sp=S.sp||30){const now=new Date(),out=[];
  if(sp===365){for(let i=11;i>=0;i--){const a=new Date(now.getFullYear(),now.getMonth()-i,1),b=new Date(a.getFullYear(),a.getMonth()+1,1);out.push({a:+a,b:+b,l:String(a.getMonth()+1),k:i?'Tháng '+(a.getMonth()+1)+'/'+a.getFullYear():'Tháng này'})}}
  else{const n=sp===30?6:13,w0=startOfWeek(now);for(let i=n-1;i>=0;i--){const a=new Date(w0);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);out.push({a:+a,b:+b,l:dm(+a),k:i?'Tuần '+dm(+a)+' – '+dm(+b-864e5):'Tuần này'})}}
  const m=SM[S.sm||'vol'];return out.map(x=>({l:x.l,k:x.k,v:D.workouts.filter(w=>w.start>=x.a&&w.start<x.b).reduce((s,w)=>s+m.f(w),0)}))}
@@ -152,6 +154,9 @@ const dlt=(c,p)=>{if(!p)return c?'<em class="dlt up">mới</em>':'<em class="dlt
 function mgBars(cur,prev,weeks){const pv=prev||{},gs=GROUPS.filter(g=>cur[g]||pv[g]);if(!gs.length)return '';
  gs.sort((a,b)=>(cur[b]||0)-(cur[a]||0)||(pv[b]||0)-(pv[a]||0));const mx=Math.max(...gs.map(g=>Math.max(cur[g]||0,pv[g]||0)));
  return `<div class="mg">${gs.map(g=>{const c=cur[g]||0,p=pv[g]||0;return `<div class="mg-r ${c?'':'zero'}"><span>${g}</span><div class="mg-b">${c?`<i style="width:${c/mx*100}%"></i>`:''}${prev?`<u style="left:${p/mx*100}%" title="Kỳ trước: ${p} set"></u>`:''}</div><b>${c}${weeks?`<small>${fx(r1(c/weeks))}/tuần</small>`:''}</b></div>`}).join('')}</div>`}
+/* các bài tập nhiều nhất trong những buổi ws: số buổi, số set, 1RM ước tính theo thời gian */
+function topEx(ws){const ex={};for(const w of ws.slice().reverse())for(const e of w.exercises){const ns=e.sets.filter(s=>s.t!=='w');if(!ns.length)continue;const x=ex[e.exId]||(ex[e.exId]={id:e.exId,n:0,s:0,e:[]});x.n++;x.s+=ns.length;const b=best(ns);if(b.mw>0)x.e.push(b.e1)}
+ return Object.values(ex).sort((p,q)=>q.n-p.n||q.s-p.s)}
 function vStats(){
  const sp=S.sp||30,now=Date.now(),a=now-sp*864e5,a0=a-sp*864e5;
  const cur=D.workouts.filter(w=>w.start>=a),prev=D.workouts.filter(w=>w.start>=a0&&w.start<a);
@@ -163,8 +168,7 @@ function vStats(){
  const chart=`<h2>${SM[sm].l} theo ${sp===365?'tháng':'tuần'}</h2><div class="seg" style="margin-top:10px">${Object.keys(SM).map(k=>`<button class="${sm===k?'on':''}" data-act="sm" data-k="${k}">${SM[k].l}</button>`).join('')}</div><div class="card"><div class="bcap" id="bcap"></div><div class="bars" id="statbars"></div></div>`;
  const weeks=sp/7,mg=mgBars(groupSets(cur),groupSets(prev),weeks);
  const muscle=`<h2>Phân bổ nhóm cơ</h2><p class="mute small" style="margin:4px 0 0">Số set làm việc (không tính khởi động). Mức hay dùng để tăng cơ: khoảng 10–20 set mỗi nhóm cơ lớn mỗi tuần.</p><div class="card">${mg||'<p class="empty">Chưa có set nào trong kỳ này.</p>'}${mg?`<div class="leg"><span><i></i>${SP[sp]} qua</span><span><u></u>${SP[sp]} trước đó</span></div>`:''}</div>`;
- const ex={};for(const w of cur.slice().reverse())for(const e of w.exercises){const ns=e.sets.filter(s=>s.t!=='w');if(!ns.length)continue;const x=ex[e.exId]||(ex[e.exId]={id:e.exId,n:0,s:0,e:[]});x.n++;x.s+=ns.length;const b=best(ns);if(b.mw>0)x.e.push(b.e1)}
- const top=Object.values(ex).sort((p,q)=>q.n-p.n||q.s-p.s).slice(0,5);
+ const top=topEx(cur).slice(0,5);
  const topH=top.length?`<h2>Bài tập chính</h2><div class="card">${top.map(x=>{const e=exOf(x.id),l=x.e[x.e.length-1],d=x.e.length>1?r1(l-x.e[0]):0;
   return `<div class="tx" data-act="exopen" data-id="${esc(x.id)}" role="button" tabindex="0">${thumb(e)}<div><b>${esc(e.name)}</b><small>${x.n} buổi · ${x.s} set</small></div><div class="tv">${l?`<b>${fx(r1(l))} kg</b><small>1RM ước tính${d?` · <span class="${d>0?'up1':''}">${d>0?'+':'−'}${fx(Math.abs(d))}</span>`:''}</small>`:''}</div></div>`}).join('')}</div>`:'';
  const prs=cur.flatMap(w=>(w.prs||[]).map(p=>Object.assign({t:w.start},p)));

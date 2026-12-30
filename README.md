@@ -17,6 +17,13 @@ App có 4 tab: **Tập**, **Lịch sử**, **Bài tập**, **Cơ thể**, cùng 
 - Xem theo tháng với lịch (ngày có tập tô đỏ), tổng số buổi, số buổi 30 ngày, số tuần tập liên tiếp
 - Sửa, xoá, lặp lại buổi tập; số kỷ lục (PR) mỗi buổi
 - Thống kê 30 ngày / 3 tháng / 1 năm: so với kỳ trước, biểu đồ Volume / Thời gian / Set / Buổi, phân bổ set theo nhóm cơ, bài tập chính kèm 1RM ước tính, kỷ lục, thói quen theo ngày trong tuần
+- Trên máy tính (cửa sổ rộng từ 1024px) có giao diện riêng, thanh điều hướng nằm dọc bên trái, 6 chế độ xem:
+  - **Buổi tập**: lịch, danh sách và chi tiết buổi cạnh nhau, so với buổi trước cùng tên; phím ↑ ↓ để chuyển buổi
+  - **Thống kê**: như điện thoại, thêm đường 1RM của từng bài chính
+  - **Cả năm**: mỗi ngày tập là một đĩa tạ, lọc theo nhóm cơ, bảng 12 tháng
+  - **Nhóm cơ theo tuần**: số set từng nhóm cơ trong 8 / 16 / 26 tuần, chỉ ra nhóm lớn dưới 10 set / tuần
+  - **So sánh buổi**: các buổi cùng tên đặt cạnh nhau
+  - **Bảng dữ liệu**: tìm, lọc, sắp xếp theo buổi / bài / set, tải CSV
 
 **Bài tập**
 - Thư viện 310 bài, tên theo kiểu "tên bài (dụng cụ)", lọc theo 10 nhóm cơ, tìm kiếm
@@ -90,12 +97,14 @@ Không cần build: các file được phục vụ nguyên trạng trên GitHub 
 ```
 index.html            khung trang, nạp CSS và các file JS theo thứ tự
 css/app.css           toàn bộ giao diện
+css/pc.css            giao diện máy tính, chỉ áp dụng khi cửa sổ từ 1024px
 js/util.js            định dạng số, ngày giờ, 1RM, icon
 js/library.js         thư viện 310 bài tập, cách ghi set, routine mẫu
 js/store.js           lưu trữ trên máy (IndexedDB + localStorage), PR
 js/ui.js              trạng thái giao diện, render
 js/guide.js           hình minh hoạ, lưu ý kỹ thuật, video
 js/views.js           các màn hình
+js/pc.js              tab Lịch sử trên máy tính (6 chế độ xem)
 js/sheet.js           sheet, toast, chọn bài, kết thúc buổi
 js/io.js              sao lưu / khôi phục, nhập Excel / CSV, Cài đặt
 js/sync.js            đồng bộ Supabase (mỗi mục 1 dòng, tự dùng cách cũ khi chưa có bảng)

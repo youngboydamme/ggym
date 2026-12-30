@@ -1,6 +1,7 @@
 // GGym — hành động, sự kiện, cử chỉ, đồng hồ, khởi động
 /* ---------- actions ---------- */
 const A={
+ ...PC.acts,
  close:()=>closeSheet(),
  'cloud-edit':()=>{S.cfgEdit=true;settingsSheet()},
  'cloud-cfg':()=>{const url=($('#cf-url').value||'').trim().replace(/\/+$/,''),key=($('#cf-key').value||'').trim();
@@ -76,7 +77,7 @@ const A={
  w2r:d=>{const w=findW(d.id);if(!w)return;D.routines.push({id:uid(),u:Date.now(),name:w.name,days:[],items:w.exercises.map(e=>({exId:e.exId,sets:e.sets.length,plan:planFromSets(e.sets)}))});save();closeSheet();toast('Đã lưu thành routine');render()},
  w2rupd:d=>{const w=findW(d.id),r=w&&D.routines.find(x=>x.id===w.routineId);if(!r)return;const done=new Map(w.exercises.map(e=>[e.exId,e]));
   r.items=r.items.map(it=>{const e=done.get(it.exId);if(!e)return it;done.delete(it.exId);return{exId:it.exId,sets:e.sets.length,plan:planFromSets(e.sets)}}).concat([...done.values()].map(e=>({exId:e.exId,sets:e.sets.length,plan:planFromSets(e.sets)})));r.u=Date.now();save();closeSheet();render();toast('Đã cập nhật routine '+r.name)},
- wopen:d=>{const w=findW(d.id);if(w)wDetail(w)},
+ wopen:d=>{const w=findW(d.id);if(!w)return;if(PC.on())PC.open(w);else wDetail(w)},
  wedit:d=>{const w=findW(d.id);if(!w)return;begin({editId:w.id,name:w.name,start:w.start,end:w.end,routineId:w.routineId,exercises:w.exercises.map(e=>({exId:e.exId,sets:e.sets.map(s=>Object.assign(planEdit(s),{t:s.t||'n',done:true}))}))})},
  wrepeat:d=>{const w=findW(d.id);if(w)begin({name:w.name,routineId:w.routineId,exercises:w.exercises.map(e=>({exId:e.exId,sets:e.sets.map(s=>({w:'',r:'',done:false,t:s.t||'n'}))}))})},
  wdel:d=>confirmSheet('Xoá buổi tập này khỏi lịch sử?','Xoá buổi tập',()=>{tomb(d.id);D.workouts=D.workouts.filter(w=>w.id!==d.id);save();render();toast('Đã xoá')}),
@@ -144,7 +145,7 @@ const A={
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();unlockAudio();f(b.dataset,b,e)}});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button][data-act]')){e.preventDefault();e.target.click()}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button][data-act]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))/* cột biểu đồ SVG không có click() */}});
 document.addEventListener('input',e=>{const t=e.target,f=t.dataset.f;if(!f)return;
  if(f==='sv'&&D.active){const k=t.dataset.k,s=D.active.exercises[t.dataset.i].sets[t.dataset.j];if(k==='tm')t.value=typeDur(t.value);s[k]=t.value;save();if(s.done)updWk(+t.dataset.i,+t.dataset.j)}
  else if(f==='wname'&&D.active){D.active.name=t.value;save()}

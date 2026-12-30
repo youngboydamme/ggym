@@ -11,13 +11,16 @@ const hdr=(title,left='',right='',sm)=>`<header class="top">${left}<h1 class="${
 function render(){
  const inWk=S.view==='workout'&&D.active;if(S.view==='workout'&&!D.active)S.view=null;
  document.body.classList.toggle('in-wk',!!inWk);
- let h;
- if(inWk)h=vWorkout();else if(S.view==='routine')h=vRoutine();
+ const pc=!inWk&&S.view!=='routine'&&S.tab==='history'&&PC.on(); // Lịch sử trên màn hình rộng: js/pc.js
+ document.body.classList.toggle('pch',pc);
+ let h='';
+ if(pc)PC.mount();else if(inWk)h=vWorkout();else if(S.view==='routine')h=vRoutine();
  else if(S.tab==='history')h=vHistory();else if(S.tab==='ex')h=S.exId?vExDetail():vExList();else if(S.tab==='body')h=vBody();else h=vHome();
- $('#view').innerHTML=h;
+ if(!pc)$('#view').innerHTML=h;
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab&&S.view!=='routine'));
  const mini=$('#mini');
  if(D.active&&!inWk){mini.hidden=false;mini.innerHTML=`<span>${D.active.editId?'Đang sửa':'Đang tập'} · ${esc(D.active.name)}</span><b class="elapsed"></b>`}else mini.hidden=true;
+ document.body.classList.toggle('has-mini',!mini.hidden);
  postRender();tick();wake();
 }
 function postRender(){
