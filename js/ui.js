@@ -11,7 +11,7 @@ const hdr=(title,left='',right='',sm)=>`<header class="top">${left}<h1 class="${
 function render(){
  const inWk=S.view==='workout'&&D.active;if(S.view==='workout'&&!D.active)S.view=null;
  document.body.classList.toggle('in-wk',!!inWk);
- const pc=!inWk&&S.view!=='routine'&&S.tab==='history'&&PC.on(); // Lịch sử trên màn hình rộng: js/pc.js
+ const pc=!inWk&&S.view!=='routine'&&PC.has(S.tab)&&PC.on(); // Lịch sử, Cơ thể trên màn hình rộng: js/pc.js, js/pc-body.js
  document.body.classList.toggle('pch',pc);
  let h='';
  if(pc)PC.mount();else if(inWk)h=vWorkout();else if(S.view==='routine')h=vRoutine();

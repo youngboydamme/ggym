@@ -36,6 +36,12 @@ App có 4 tab: **Tập**, **Lịch sử**, **Bài tập**, **Cơ thể**, cùng 
 - Chỉ số InBody: cơ xương, mỡ, mỡ nội tạng, nước, BMR, điểm InBody…, nạc / mỡ từng vùng
 - Số đo các vòng (cm): eo, hông/mông, ngực, vai, đùi và bắp tay tách trái / phải
 - Nhập hàng loạt từ Excel / CSV, có file mẫu
+- Trên máy tính (cửa sổ rộng từ 1024px) có giao diện riêng, 5 chế độ xem:
+  - **Tổng quan**: form ghi số đo, danh sách lần đo và chi tiết lần đang chọn cạnh nhau; cân nặng đổi do mỡ hay do nạc
+  - **Biểu đồ**: mọi chỉ số trên cùng trục thời gian, kèm volume tập mỗi tuần; rê chuột một biểu đồ thì các biểu đồ khác chạy theo
+  - **Từng vùng**: hình người tô màu nạc / mỡ, vị trí từng số đo vòng, cân đối trái / phải
+  - **So sánh lần đo**: các lần gần nhất đặt cạnh nhau, có thay đổi so với lần liền trước
+  - **Bảng số đo**: mọi lần đo, sắp xếp theo cột, tải CSV (nhập lại được vào app)
 
 **Dữ liệu**
 - Sao lưu / khôi phục JSON
@@ -104,7 +110,8 @@ js/store.js           lưu trữ trên máy (IndexedDB + localStorage), PR
 js/ui.js              trạng thái giao diện, render
 js/guide.js           hình minh hoạ, lưu ý kỹ thuật, video
 js/views.js           các màn hình
-js/pc.js              tab Lịch sử trên máy tính (6 chế độ xem)
+js/pc.js              giao diện máy tính: khung chung, tab Lịch sử (6 chế độ xem)
+js/pc-body.js         tab Cơ thể trên máy tính (5 chế độ xem)
 js/sheet.js           sheet, toast, chọn bài, kết thúc buổi
 js/io.js              sao lưu / khôi phục, nhập Excel / CSV, Cài đặt
 js/sync.js            đồng bộ Supabase (mỗi mục 1 dòng, tự dùng cách cũ khi chưa có bảng)

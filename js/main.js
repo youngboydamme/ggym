@@ -109,13 +109,14 @@ const A={
   const p=(v||ymd(new Date())).split('-').map(Number),t=new Date(p[0],p[1]-1,p[2],12).getTime();
   const ex=D.body.find(b=>dayKey(b.d)===dayKey(t));
   if(!Object.keys(val).length)return toast('Nhập ít nhất một số đo');
-  if(ex){Object.assign(ex,val);ex.u=Date.now();toast('Đã cập nhật số đo ngày '+dm(t))}else{D.body.push(Object.assign({id:uid(),u:Date.now(),d:t,bf:0},val));toast('Đã ghi số đo')}
+  if(ex){Object.assign(ex,val);ex.u=Date.now();S.bid=ex.id;toast('Đã cập nhật số đo ngày '+dm(t))}else{const nb=Object.assign({id:uid(),u:Date.now(),d:t,bf:0},val);D.body.push(nb);S.bid=nb.id;toast('Đã ghi số đo')}
+  S.bdr=0; // PC: ghi xong thì xoá trắng form
   save();render()},
- 'body-open':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;
+ 'body-open':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;if(PC.on())return PC.body(b);
   sheet(`<h3>${fmtDate(b.d)}</h3><table class="cmp" style="margin-bottom:8px"><tbody>${BM.filter(m=>m.g!=='seg'&&b[m.k]).map(m=>`<tr><td>${m.l}<small>${m.en}</small></td><td><b>${bmFmt(m,b[m.k])}</b> <span class="mute small">${m.u}</span></td></tr>`).join('')}</tbody></table>${hasSeg(b)?`<p class="lbl">Từng vùng</p>${segTable(b,null)}<div style="height:10px"></div>`:''}
   <button class="btn block" data-act="body-edit" data-id="${esc(b.id)}">Sửa lần đo này</button><button class="btn block danger" style="background:none" data-act="body-del" data-id="${esc(b.id)}">Xoá lần đo này</button>`)},
- 'body-edit':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;closeSheet();S.bmore=isIB(b);S.bseg=hasSeg(b);S.btape=hasTape(b);render();
-  for(const m of BM){const el=$('#b-'+m.k);if(el)el.value=b[m.k]?fx(b[m.k]):''}$('#bd').value=ymd(new Date(b.d));scrollTo(0,0);toast('Sửa số rồi bấm Ghi số đo')},
+ 'body-edit':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;closeSheet();S.bmore=isIB(b);S.bseg=hasSeg(b);S.btape=hasTape(b);if(PC.on()){S.bid=b.id;S.bv='now'}render();
+  for(const m of BM){const el=$('#b-'+m.k);if(el)el.value=b[m.k]?fx(b[m.k]):''}$('#bd').value=ymd(new Date(b.d));if(PC.on())PC.toForm();scrollTo(0,0);toast('Sửa số rồi bấm Ghi số đo')},
  'bimp-tpl':()=>bodyTemplate(),
  'bimp-ok':()=>{const it=S.bimp||[];S.bimp=null;let n=0,u=0;const have=new Map(D.body.map(b=>[dayKey(b.d),b]));
   for(const x of it){const b=have.get(dayKey(x.d)),v=Object.assign({},x);delete v.d;

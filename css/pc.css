@@ -232,3 +232,95 @@ button.yc:hover{background:var(--card2)}
  .v-log .cal .d{max-width:42px;font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){#sheet .panel{animation:none}}
+
+/* ==================== Cơ thể ==================== */
+/* ---------- 1. Tổng quan ---------- */
+.pb.v-now{overflow:hidden;display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;padding-bottom:0}
+.v-now>.empty{align-self:start}
+.v-now .pane{overflow:auto;scrollbar-width:thin;padding:1px 1px 24px}
+.v-now .side .lst{overflow:visible;padding:8px 0 0}
+.bf .ch{margin:0 2px 8px}.bf .link{font-size:13px;min-height:32px}
+.bf .row2{margin-top:8px}.bf .row2 .btn{min-height:42px;font-size:14px;padding:0 8px}
+.pch .bform input{height:42px;font-size:15px}
+.pch .bform label small{opacity:1}
+.v-now .wr strong em.ib{vertical-align:1px}
+.v-now .wdh h2 em.ib{font-size:12px;vertical-align:5px}
+.t4>button{background:var(--card);border-radius:14px;padding:12px 16px;box-shadow:var(--sh);text-align:left;min-width:0}
+.t4>button:hover{background:var(--card2)}
+.t4>button.on{box-shadow:inset 0 0 0 2px var(--red);background:var(--card)}
+.t4 em em{display:inline;margin:0;font-weight:600}
+.bx2 .ch{align-items:center;flex-wrap:wrap}
+.pch #view .bx2 select.field{font-weight:600;height:40px}
+.pch #view .bx2 .seg button{min-height:32px;padding:0 10px;font-size:13px}
+.bx2>.card{display:flex;flex-direction:column}
+.bx2 .say{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.bx2 .pbar{height:auto;flex:1;min-height:220px;cursor:pointer}
+.one{margin-top:12px}.two.bx2+.one,.two.bx2+.two{margin-top:0}
+.pb .dv.mute{font-weight:400}
+.bt td{padding-top:7px;padding-bottom:7px}
+.bt td small{font-size:12px;color:var(--mute)}
+.bt td.r{white-space:nowrap}
+.v-now .wr .pr{color:var(--ink);font-weight:600}
+.bt .dv,.ct .dv{white-space:nowrap;font-variant-numeric:tabular-nums}
+.dvg{display:grid;grid-template-columns:66px minmax(0,1fr) 44px;gap:8px 10px;align-items:center;font-size:14px}
+.dvg div{position:relative;height:12px;border-radius:6px;background:var(--card2)}
+.dvg div::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
+.dvg i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--mute)}
+.dvg i.g{background:var(--grn)}.dvg i.b{background:var(--red)}
+.dvg b{font:700 18px/1 var(--fc);text-align:right;font-variant-numeric:tabular-nums}
+.bx2 .lbl{margin:14px 0 8px}.bx2 .ch+.lbl{margin-top:0}
+.bx2 .dvg~p.mute,.sgf p.mute{font-size:13px;margin:14px 0 0}
+
+/* ---------- 2. Biểu đồ ---------- */
+.v-multi .lbl{margin:16px 2px 8px;font-size:14px}.v-multi .lbl:first-child{margin-top:0}
+.mg3{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.bx{cursor:pointer}.bx:hover h2{color:var(--redt)}
+.bx .ch{align-items:flex-start;margin-bottom:6px;min-height:40px}
+.bx .bv{text-align:right;white-space:nowrap}
+.bx .bv b{display:block;font:700 22px/1 var(--fc);font-variant-numeric:tabular-nums}
+.bx .bv span{font-size:13px;color:var(--mute)}
+.bx .bv .dv{font-size:13px}
+.bx .pbar{height:132px}
+
+/* ---------- 3. Từng vùng ---------- */
+.two.eq.sgf{margin-top:0}
+.fg{display:grid;grid-template-columns:minmax(0,1fr) 240px minmax(0,1fr);max-width:620px;margin:0 auto}
+.fg svg{display:block}.fg .fv{font:700 26px/1 var(--fc)}
+.fl-l,.fl-r{position:relative}
+.fl-l div,.fl-r div{position:absolute;left:0;right:0;padding:0 8px;font-size:13px;line-height:1.25}
+.fl-l div{text-align:right}
+.fg div span{display:block;color:var(--mute)}
+.fg div b{display:block;font:700 23px/1.1 var(--fc);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fg div small{font-size:13px;color:var(--mute);white-space:nowrap}
+.sgf .mxl{margin-top:12px;justify-content:center}
+.sgf .mxl~p.mute,.sgf .fg~p.mute{text-align:center;margin-top:10px}
+.blc{display:grid;grid-template-columns:auto auto minmax(60px,1fr) auto auto;gap:12px;align-items:center;font-size:14px}
+.blc>span:nth-child(-n+5){font-size:13px;font-weight:600;color:var(--mute)}
+.blc .r{text-align:right}.blc b{font:700 18px/1 var(--fc);white-space:nowrap}
+.blc small{font-size:13px;color:var(--mute);white-space:nowrap}
+.bb{display:flex;justify-content:center;gap:2px;height:12px}
+.bb i{background:var(--red);border-radius:4px 0 0 4px}.bb i.p{border-radius:0 4px 4px 0;background:var(--m2)}
+.bb i:first-child{margin-left:auto}.bb i.p{margin-right:auto}
+
+/* ---------- 4, 5. So sánh, bảng ---------- */
+.ct .gh td{font-size:13px;font-weight:600;color:var(--mute);padding:16px 0 6px;border-top:0}
+.ct thead+tbody .gh td{padding-top:12px;border-top:1px solid var(--line)}
+.pt .un{display:inline;font-size:12px;color:var(--mute)}
+.pch #view .v-data .fl .seg{margin:0}
+.bdt td:first-child,.bdt th:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+.bdt th:first-child{z-index:2}
+
+@media (max-width:1199px){
+ .pb.v-now{grid-template-columns:300px minmax(0,1fr);gap:12px}
+ .v-now .t4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v-now .two{grid-template-columns:minmax(0,1fr)}
+ .fl-l div,.fl-r div,.fg div small{font-size:12px}.fl-l div,.fl-r div{padding:0 4px;white-space:nowrap}
+ .blc{gap:12px 8px}.blc small{white-space:normal}
+}
+@media (min-width:1200px) and (max-width:1399px){.v-now .two.eq .bt :is(th,td):last-child{display:none}}
+@media (min-width:1720px){
+ .pb.v-now{grid-template-columns:320px 340px minmax(0,1fr)}
+ .v-now .side{display:contents}
+ .v-now .bf,.v-now .side .lst{overflow:auto;scrollbar-width:thin;padding:1px 1px 24px;min-height:0}
+ .v-now>.empty{grid-column:2/-1}
+}

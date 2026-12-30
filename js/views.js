@@ -310,15 +310,17 @@ function segTable(c,p){const cell=(kd,sg)=>{const k=kd+'_'+sg,v=c[k],vp=c[k+'_p'
  const note=[imb('la','ra','Tay'),imb('ll','rl','Chân')].filter(Boolean).join(' · ');
  return `<table class="cmp segt"><thead><tr><th></th><th>Nạc (kg)</th><th>Mỡ (kg)</th></tr></thead><tbody>${SEGS.map(([sg,,vi])=>`<tr><td>${vi}</td>${cell('ln',sg)}${cell('ft',sg)}</tr>`).join('')}</tbody></table>${note?`<p class="mute small" style="margin:8px 0 0">Cân đối nạc trái / phải: ${note}</p>`:''}`}
 const hasSeg=b=>BM.some(m=>m.g==='seg'&&b[m.k]);
+/* form ghi số đo và nút nhập / tải file mẫu; s = các lần đo cũ → mới (số lần trước làm gợi ý mờ).
+   Mỗi chỉ số chỉ có một ô: trùng id thì body-add đọc nhầm ô trống và bỏ mất số vừa gõ */
+function bodyForm(s){const lastOf=k=>{const l=s.filter(x=>x[k]);return l.length?l[l.length-1][k]:0};
+ const inp=x=>`<label><span>${x.l} <small>${x.u}</small></span><input id="b-${x.k}" inputmode="decimal" placeholder="${lastOf(x.k)?bmFmt(x,lastOf(x.k)):x.k==='kg'?'67':'—'}" autocomplete="off"></label>`;
+ return `<div class="card"><div class="bform">${inp(BM[0])}${inp(BM[1])}<details class="more full" ${S.bmore?'open':''}><summary>Chỉ số InBody (tuỳ chọn)</summary><div class="bform">${BM.filter(x=>x.g!=='seg'&&x.g!=='tape'&&x.k!=='kg'&&x.k!=='bf').map(inp).join('')}<details class="more full sub" ${S.bseg?'open':''}><summary>Nạc / mỡ từng vùng</summary><div class="bform">${BM.filter(x=>x.g==='seg').map(inp).join('')}</div></details></div></details><details class="more full tape" ${S.btape?'open':''}><summary>Số đo các vòng (cm)</summary><div class="bform">${BM.filter(x=>x.g==='tape'&&!x.old).map(inp).join('')}</div><p class="mute small" style="margin:6px 0 0">Đo bằng thước dây, buổi sáng trước khi ăn. Eo: ngang rốn. Hông / mông: chỗ to nhất. Đùi, bắp tay: chỗ to nhất của từng bên.</p></details><label class="full">Ngày<input id="bd" type="date" value="${ymd(new Date())}"></label><button class="btn red" data-act="body-add">Ghi số đo</button></div></div><div class="row2"><label class="btn">Nhập Excel / CSV<input class="vh" type="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" data-f="imp-body"></label><button class="btn" data-act="bimp-tpl">Tải file mẫu</button></div>`}
 function vBody(){
  const s=D.body.slice().sort((a,b)=>a.d-b.d),last=s[s.length-1];
  const has=k=>s.filter(x=>x[k]);
  if(!BMK[S.bm]||BMK[S.bm].g==='seg'||!has(S.bm).length)S.bm=(BM.find(x=>x.g!=='seg'&&has(x.k).length)||BMK.kg).k;
  const m=BMK[S.bm],ser=has(m.k),cur=ser[ser.length-1],first=ser[0];
  const ago=Date.now()-30*864e5;let base=first;for(const x of ser)if(x.d<=ago)base=x;
- const lastOf=k=>{const l=has(k);return l.length?l[l.length-1][k]:0};
- const inp=x=>`<label><span>${x.l} <small>${x.u}</small></span><input id="b-${x.k}" inputmode="decimal" placeholder="${lastOf(x.k)?bmFmt(x,lastOf(x.k)):x.k==='kg'?'67':'—'}" autocomplete="off"></label>`;
- const form=`<div class="card"><div class="bform">${inp(BM[0])}${inp(BM[1])}<details class="more full" ${S.bmore?'open':''}><summary>Chỉ số InBody (tuỳ chọn)</summary><div class="bform">${BM.filter(x=>x.g!=='seg'&&x.k!=='kg'&&x.k!=='bf').map(inp).join('')}<details class="more full sub" ${S.bseg?'open':''}><summary>Nạc / mỡ từng vùng</summary><div class="bform">${BM.filter(x=>x.g==='seg').map(inp).join('')}</div></details></div></details><details class="more full tape" ${S.btape?'open':''}><summary>Số đo các vòng (cm)</summary><div class="bform">${BM.filter(x=>x.g==='tape'&&!x.old).map(inp).join('')}</div><p class="mute small" style="margin:6px 0 0">Đo bằng thước dây, buổi sáng trước khi ăn. Eo: ngang rốn. Hông / mông: chỗ to nhất. Đùi, bắp tay: chỗ to nhất của từng bên.</p></details><label class="full">Ngày<input id="bd" type="date" value="${ymd(new Date())}"></label><button class="btn red" data-act="body-add">Ghi số đo</button></div></div><div class="row2"><label class="btn">Nhập Excel / CSV<input class="vh" type="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" data-f="imp-body"></label><button class="btn" data-act="bimp-tpl">Tải file mẫu</button></div>`;
  let stats='',tapeH='';
  if(last&&ser.length){
   const avail=BM.filter(x=>x.g!=='seg'&&has(x.k).length);
@@ -343,7 +345,7 @@ function vBody(){
    stats+=`<h2>Phân tích từng vùng</h2><p class="mute small" style="margin:4px 0 0">Lần đo ${fmtDate(c.d)}${p?', mũi tên so với lần '+dm(p.d):''}. Số % là so với mức chuẩn in trên phiếu InBody.</p><div class="card">${segTable(c,p)}</div>`}
  }
  const list=s.slice().reverse().map(x=>`<div class="brow" data-act="body-open" data-id="${esc(x.id)}" role="button" tabindex="0"><span>${fmtDate(x.d)}${isIB(x)?' <em class="ib">InBody</em>':''}${hasTape(x)?' <em class="ib tp">Vòng</em>':''}</span><small>${x.bf?fx(x.bf)+' % mỡ':''}${x.smm?(x.bf?' · ':'')+fx(x.smm)+' kg cơ':''}</small><b>${x.kg?fx(x.kg)+' kg':x.c_waist?'eo '+fx(x.c_waist):''}</b></div>`).join('');
- return hdr('Cơ thể','',`<button class="icon" data-act="settings" aria-label="Cài đặt">${ICON.cog}</button>`)+form+stats+tapeH+
+ return hdr('Cơ thể','',`<button class="icon" data-act="settings" aria-label="Cài đặt">${ICON.cog}</button>`)+bodyForm(s)+stats+tapeH+
  `<h2>Các lần đo</h2>`+(list||'<p class="empty">Chưa có số đo nào.</p>');
 }
 /* ---------- views: routine editor ---------- */

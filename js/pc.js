@@ -1,4 +1,5 @@
-// GGym — giao diện PC của tab Lịch sử (cửa sổ từ 1024px): 6 chế độ xem. Điện thoại không chạy phần này.
+// GGym — giao diện PC (cửa sổ từ 1024px): khung chung và 6 chế độ xem của tab Lịch sử. Điện thoại không chạy phần này.
+// Tab Cơ thể trên PC: js/pc-body.js, dùng chung khung ở đây (mount) và đăng ký qua PC.SC.
 /* Dùng lại dữ liệu và cách tính của app (best, wVol, groupSets, statBuckets…); chỉ khác cách bày.
    S.hv = view đang mở: log | stats | year | muscle | cmp | data. Hai view đầu trùng tên với bản điện thoại,
    nên thu nhỏ cửa sổ thì vẫn ở đúng chỗ (view chỉ có trên PC sẽ về Buổi tập). */
@@ -187,18 +188,24 @@ const CTL={log:()=>`<span class="k"><b>${D.workouts.length}</b>buổi</span><spa
  cmp:()=>{const c=cnOf();return `<select class="field" id="p-cn" aria-label="Tên buổi tập">${names().map(x=>`<option value="${esc(x.k)}" ${x.k===c?'selected':''}>${esc(x.l)} (${x.n})</option>`).join('')}</select><div class="seg">${opts([['all','Mọi set'],['top','Set tốt nhất'],['vol','Volume']],'p-cc',S.cc||'all')}</div>`},
  data:()=>`<button class="btn sm" data-act="p-csv">Tải CSV</button>`};
 const VF={log:vLog,stats:vStats,year:vYear,muscle:vMuscle,cmp:vCmp,data:vData};
+/* các tab có giao diện PC. t: tên; act: hành động đổi view; vs / cur: danh sách view và view đang mở; vf: hàm vẽ từng view;
+   ctl: phần điều khiển bên phải; n: số mục dữ liệu; sel: mục đang chọn trong danh sách; pre / post: trước và sau khi thay HTML */
+const SC={history:{t:'Lịch sử',act:'hv',vs:VS,cur,vf:VF,ctl:CTL,n:()=>D.workouts.length,sel:v=>v==='log'?S.wid:null,post:v=>{if(v==='data')table();draw()},draw}};
+const has=t=>!!SC[t];
 let lastV='',lastW=null;
-function mount(){const v=cur(),root=$('#view'),keep=lastV===v&&$('.pb',root),pos={},ae=document.activeElement;
+function mount(){const sc=SC[S.tab],v=sc.cur(),root=$('#view'),keep=lastV===S.tab+v&&$('.pb',root),pos={},ae=document.activeElement;
  if(keep){$$('[data-p]',root).forEach(e=>pos[e.dataset.p]=[e.scrollTop,e.scrollLeft]);pos.pb=[keep.scrollTop,0]}
  const fk=ae&&root.contains(ae)?{id:ae.id,d:Object.assign({},ae.dataset),s:ae.matches('input')?[ae.selectionStart,ae.selectionEnd]:null}:null;
- const h=VF[v]();
- root.innerHTML=`<header class="ph"><h1>Lịch sử</h1><div class="seg">${opts(VS,'hv',v)}</div>${D.workouts.length?`<div class="ctl">${CTL[v]()}</div>`:''}</header><div class="pb v-${v}">${h}</div>`;
- tipOff();if(v==='data')table();draw();
- if(v==='log'&&lastW!==S.wid){lastW=S.wid;delete pos.det;const e=$('.wr.on',root);if(pos.list)$('[data-p=list]',root).scrollTop=pos.list[0];delete pos.list;if(e)e.scrollIntoView({block:'nearest'})}
+ if(sc.pre)sc.pre(root);
+ const h=sc.vf[v]();
+ root.innerHTML=`<header class="ph"><h1>${sc.t}</h1><div class="seg">${opts(sc.vs,sc.act,v)}</div>${sc.n()?`<div class="ctl">${sc.ctl[v]()}</div>`:''}</header><div class="pb v-${v}">${h}</div>`;
+ tipOff();sc.post(v);
+ const sel=sc.sel(v),nw=sel!=null&&lastW!==sel;if(nw){lastW=sel;delete pos.det}
  for(const k in pos){const e=k==='pb'?$('.pb',root):$(`[data-p="${k}"]`,root);if(e){e.scrollTop=pos[k][0];e.scrollLeft=pos[k][1]}}
+ if(nw){const e=$('.wr.on',root);if(e)e.scrollIntoView({block:'nearest'})}
  if(fk){const e=fk.id?document.getElementById(fk.id):fk.d.act&&$$('[data-act]',root).find(x=>['act','k','id','d','g'].every(p=>x.dataset[p]===fk.d[p]));
   if(e){e.focus({preventScroll:true});if(fk.s)try{e.setSelectionRange(fk.s[0],fk.s[1])}catch(x){}}}
- lastV=v}
+ lastV=S.tab+v}
 function draw(){const v=cur();
  if(v==='log'){const w=S.wid&&findW(S.wid);if(!w)return;const l=same(w).reverse(),i=l.indexOf(w),a=Math.max(0,Math.min(i-8,l.length-12)),c=l.slice(a,a+12),m=sameM(l);
   bars($('#p-same'),c.map(x=>({id:x.id,l:dm(x.start),k:fmtDate(x.start),v:SM[m].f(x)})),{hi:c.indexOf(w),t:m==='vol'?kk:SM.dur.t,u:SM[m].u,a:SM[m].l+' các buổi '+w.name})}
@@ -225,7 +232,7 @@ const acts={
 document.addEventListener('input',e=>{if(e.target.id==='p-dq'){S.dq=e.target.value;S.dl=0;table()}});
 document.addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='p-dg'||i==='p-dp'){if(i==='p-dg')S.dg=v;else S.dp=+v;S.dl=0;table()}else if(i==='p-cn')again('cn',v)});
 /* ↑ ↓ chuyển buổi trong view Buổi tập; đang ở phần chi tiết, ô nhập hay hộp thoại thì để phím cuộn như thường */
-document.addEventListener('keydown',e=>{if(!shown()||cur()!=='log'||!/^Arrow(Up|Down)$/.test(e.key)||e.ctrlKey||e.metaKey||e.altKey||$('#sheet.open')||e.target.closest('input,select,.det'))return;
+document.addEventListener('keydown',e=>{if(!shown()||S.tab!=='history'||cur()!=='log'||!/^Arrow(Up|Down)$/.test(e.key)||e.ctrlKey||e.metaKey||e.altKey||$('#sheet.open')||e.target.closest('input,select,.det'))return;
  const i=D.workouts.findIndex(w=>w.id===S.wid),w=D.workouts[i+(e.key==='ArrowDown'?1:-1)];if(i>=0&&w){e.preventDefault();open(w)}});
 let tip=null;const tipOff=()=>{if(tip)tip.hidden=true};
 const tipOn=(el,x,y)=>{if(!tip){tip=document.createElement('div');tip.id='tip';document.body.appendChild(tip)}
@@ -235,7 +242,7 @@ document.addEventListener('focusin',e=>{const t=shown()&&e.target.closest('[data
 document.addEventListener('focusout',tipOff);
 document.addEventListener('scroll',tipOff,true);
 /* kéo cửa sổ qua mốc 1024px: đổi giữa giao diện PC và điện thoại; đổi bề rộng: vẽ lại biểu đồ, số cột */
-const flip=()=>{if(S.tab==='history'&&!S.view)render()};
+const flip=()=>{if(has(S.tab)&&!S.view)render()};
 if(MQ.addEventListener)MQ.addEventListener('change',flip);
-let rw=innerWidth,rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!shown())return;if(innerWidth!==rw){rw=innerWidth;mount()}else draw()},120)});
-return{on,mount,open,acts}})();
+let rw=innerWidth,rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!shown())return;if(innerWidth!==rw){rw=innerWidth;mount()}else SC[S.tab].draw()},120)});
+return{on,has,mount,open,acts,SC,shown,h:{sum,opts,spark,kk,axTop,again}}})();
