@@ -30,6 +30,7 @@ App có 5 tab: **Tập**, **Lịch sử**, **Nhóm**, **Bài tập**, **Cơ th�
 - Lưới tuần: mỗi người một hàng 7 đĩa, ngày có kỷ lục là đĩa vàng; số ngày đã tập so với mục tiêu riêng của từng người; số tuần liền cả nhóm đều tập
 - Buổi tập gần đây (tuần này và tuần trước) kèm kỷ lục, nút **Cụng tạ** cho buổi của người khác
 - Nhóm chỉ thấy tên buổi, giờ tập, thời lượng, số set và kỷ lục, tính từ tuần vào nhóm; không thấy cân nặng, số đo hay từng set
+- Trưởng nhóm thấy email đăng nhập của thành viên trong Cài đặt nhóm; thành viên khác không thấy email của nhau
 - Trưởng nhóm đổi được tên nhóm, mã mời và mời người khác ra; rời nhóm thì các buổi đã chia sẻ bị xoá khỏi nhóm
 
 **Bài tập**

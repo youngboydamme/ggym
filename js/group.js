@@ -70,7 +70,7 @@ const gCode=c=>c.slice(0,4)+'-'+c.slice(4);
 const gGoal0=()=>{const n=new Set(D.routines.flatMap(r=>r.days||[])).size;return n||3};
 
 /* ---------- màn hình ---------- */
-const GSHARE='<b>Nhóm thấy:</b> ngày tập, tên buổi, thời lượng, số set, kỷ lục mới.<br><b>Nhóm không thấy:</b> cân nặng, số đo, từng set của bạn.';
+const GSHARE='<b>Nhóm thấy:</b> ngày tập, tên buổi, thời lượng, số set, kỷ lục mới.<br><b>Nhóm không thấy:</b> cân nặng, số đo, từng set của bạn.<br><b>Trưởng nhóm thấy thêm:</b> email đăng nhập của bạn.';
 function vGroup(){const a=getAuth(),c=gCache(),top=r=>hdr(c&&c.d.group?c.d.group.name:'Nhóm','',r||'');
  if(!cloudCfg()||!a)return top()+`<div class="card"><h3 class="gh">Tập cùng bạn bè</h3><p class="mute">Xem tuần này ai đã tập, ai còn thiếu buổi. Cần đăng nhập để nhận ra nhau.</p><p class="small">${GSHARE}</p><button class="btn red block" data-act="settings">Đăng nhập hoặc tạo tài khoản</button></div>`;
  if(gErr==='sql')return top()+`<div class="card"><h3 class="gh">Supabase chưa có bảng nhóm</h3><p class="mute">Người quản lý app cần chạy lại file <b>supabase/ggym.sql</b> trong Supabase → SQL Editor. Chạy lại không mất dữ liệu.</p><button class="btn block" data-act="g-ref">Thử lại</button></div>`;
@@ -95,7 +95,7 @@ function vGroup(){const a=getAuth(),c=gCache(),top=r=>hdr(c&&c.d.group?c.d.group
  `<h2>Buổi tập gần đây</h2>`+(feed||'<p class="empty">Chưa có buổi nào từ tuần trước đến giờ.<br>Ai tập xong, buổi đó sẽ hiện ở đây.</p>')}
 
 /* ---------- bảng nhập ---------- */
-const gGoals=n=>`<p class="lbl">Mục tiêu mỗi tuần</p><div class="chips" id="g-goal">${[1,2,3,4,5,6,7].map(x=>`<button class="chip ${x===n?'on':''}" data-act="g-goal" data-n="${x}" aria-pressed="${x===n}">${x} ngày</button>`).join('')}</div>`;
+const gGoals=n=>`<p class="lbl">Mục tiêu mỗi tuần (số ngày tập)</p><div class="chips gg" id="g-goal">${[1,2,3,4,5,6,7].map(x=>`<button class="chip ${x===n?'on':''}" data-act="g-goal" data-n="${x}" aria-pressed="${x===n}" aria-label="${x} ngày">${x}</button>`).join('')}</div>`;
 function gForm(k){const j=k==='join';S.gg=gGoal0();
  sheet(`<h3>${j?'Vào nhóm':'Tạo nhóm mới'}</h3>${j?`<p class="lbl">Mã mời</p><input id="g-code" class="field big" placeholder="ABCD-EFGH" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Mã mời">`:`<p class="lbl">Tên nhóm</p><input id="g-name" class="field" placeholder="Ví dụ: Hội tạ chiều" maxlength="40" autocomplete="off" aria-label="Tên nhóm">`}
  <p class="lbl">Tên của bạn trong nhóm</p><input id="g-my" class="field" placeholder="Tên bạn bè hay gọi" maxlength="20" autocomplete="off" aria-label="Tên của bạn trong nhóm">${gGoals(S.gg)}
@@ -104,7 +104,7 @@ function gSheet(){const c=gCache();if(!c||!c.d.group)return;const d=c.d,me=gMe(d
  sheet(`<h3>${esc(d.group.name)}</h3><p class="lbl">Mã mời</p><div class="card gcode"><b>${gCode(d.group.code)}</b><button class="btn sm" data-act="g-inv">Gửi</button></div>
  ${own?`<p class="lbl">Tên nhóm</p><input id="g-name" class="field" value="${esc(d.group.name)}" maxlength="40" autocomplete="off" aria-label="Tên nhóm">`:''}
  <p class="lbl">Tên của bạn trong nhóm</p><input id="g-my" class="field" value="${esc(me.name)}" maxlength="20" autocomplete="off" aria-label="Tên của bạn trong nhóm">${gGoals(me.goal)}<button class="btn red block" data-act="g-save">Lưu</button>
- <p class="lbl">Thành viên · ${d.members.length}</p><div class="list" style="margin-top:0">${d.members.map(m=>`<div class="gm"><span>${esc(m.name)}${m.id===d.me?' (bạn)':''}<small>${m.id===d.group.owner?'Trưởng nhóm · ':''}${m.goal} ngày / tuần</small></span>${own&&m.id!==d.me?`<button class="link danger" data-act="g-kick" data-id="${esc(m.id)}">Mời ra</button>`:''}</div>`).join('')}</div>
+ <p class="lbl">Thành viên · ${d.members.length}</p><div class="list" style="margin-top:0">${d.members.map(m=>`<div class="gm"><span>${esc(m.name)}${m.id===d.me?' (bạn)':''}<small>${m.id===d.group.owner?'Trưởng nhóm · ':''}${m.goal} ngày / tuần</small>${m.email?`<small>${esc(m.email)}</small>`:''}</span>${own&&m.id!==d.me?`<button class="link danger" data-act="g-kick" data-id="${esc(m.id)}">Mời ra</button>`:''}</div>`).join('')}</div>
  ${own?'<button class="btn block" data-act="g-recode">Đổi mã mời</button>':''}<button class="btn block danger" style="background:none" data-act="g-leave">Rời nhóm</button>`,'tall')}
 
 /* ---------- hành động (gộp vào A trong main.js) ---------- */

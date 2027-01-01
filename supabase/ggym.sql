@@ -358,7 +358,10 @@ begin
     'group', jsonb_build_object('name', g.name, 'code', g.code, 'owner', g.owner),
     'members', (
       select jsonb_agg(jsonb_build_object('id', m.user_id, 'name', m.name, 'goal', m.goal,
-                                          'joined', floor(extract(epoch from m.joined_at) * 1000))
+                                          'joined', floor(extract(epoch from m.joined_at) * 1000),
+                                          -- email: chỉ trưởng nhóm thấy của mọi người, người khác chỉ thấy của mình
+                                          'email', case when g.owner = me or m.user_id = me then
+                                            (select u.email from auth.users u where u.id = m.user_id) end)
                        order by m.joined_at, m.user_id)
       from public.ggym_members m where m.group_id = g.id),
     'posts', (
