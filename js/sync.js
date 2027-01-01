@@ -112,7 +112,8 @@ async function sync(manual){
   const pulled=(await hasItems())?await syncItems(uid,pid):await syncDoc(uid,pid);
   if(pulled==null)return; // đã đổi tài khoản giữa chừng
   if(pulled){const ae=document.activeElement;if(!(ae&&ae.matches&&ae.matches('input')))render()}
-  if(manual)toast('Đã đồng bộ')}
+  if(manual)toast('Đã đồng bộ');
+  groupAfterSync()}
  catch(e){S.syncErr=e.message;if(manual)toast('Không đồng bộ được: '+e.message)}
  finally{syncing=false;setSyncSt();if(P.cur===pid&&D.sync&&D.sync.dirty&&getAuth())scheduleSync(15000)}}
 function cloudHtml(){const c=cloudCfg(),a=getAuth();

@@ -1,10 +1,10 @@
 # GGym
 
-App ghi buổi tập gym cá nhân cho iPhone, dạng web app cài lên màn hình chính. Chạy offline, không có tính năng mạng xã hội, có thể đồng bộ dữ liệu lên Supabase.
+App ghi buổi tập gym cá nhân cho iPhone, dạng web app cài lên màn hình chính. Chạy offline, có thể đồng bộ dữ liệu lên Supabase và lập nhóm nhỏ với bạn bè để theo dõi tuần tập của nhau.
 
 ## Tính năng
 
-App có 4 tab: **Tập**, **Lịch sử**, **Bài tập**, **Cơ thể**, cùng bảng **Cài đặt** (biểu tượng bánh răng).
+App có 5 tab: **Tập**, **Lịch sử**, **Nhóm**, **Bài tập**, **Cơ thể**, cùng bảng **Cài đặt** (biểu tượng bánh răng).
 
 **Tập**
 - Tuần này: các ngày đã tập, số buổi, tổng volume và thời gian
@@ -24,6 +24,13 @@ App có 4 tab: **Tập**, **Lịch sử**, **Bài tập**, **Cơ thể**, cùng 
   - **Nhóm cơ theo tuần**: số set từng nhóm cơ trong 8 / 16 / 26 tuần, chỉ ra nhóm lớn dưới 10 set / tuần
   - **So sánh buổi**: các buổi cùng tên đặt cạnh nhau
   - **Bảng dữ liệu**: tìm, lọc, sắp xếp theo buổi / bài / set, tải CSV
+
+**Nhóm** (cần đăng nhập đồng bộ)
+- Tạo nhóm hoặc vào bằng mã mời 8 ký tự; tối đa 10 người, mỗi người ở một nhóm
+- Lưới tuần: mỗi người một hàng 7 đĩa, ngày có kỷ lục là đĩa vàng; số ngày đã tập so với mục tiêu riêng của từng người; số tuần liền cả nhóm đều tập
+- Buổi tập gần đây (tuần này và tuần trước) kèm kỷ lục, nút **Cụng tạ** cho buổi của người khác
+- Nhóm chỉ thấy tên buổi, giờ tập, thời lượng, số set và kỷ lục, tính từ tuần vào nhóm; không thấy cân nặng, số đo hay từng set
+- Trưởng nhóm đổi được tên nhóm, mã mời và mời người khác ra; rời nhóm thì các buổi đã chia sẻ bị xoá khỏi nhóm
 
 **Bài tập**
 - Thư viện 310 bài, tên theo kiểu "tên bài (dụng cụ)", lọc theo 10 nhóm cơ, tìm kiếm
@@ -65,7 +72,7 @@ App có 4 tab: **Tập**, **Lịch sử**, **Bài tập**, **Cơ thể**, cùng 
    - Hoặc điền vào hằng số `CLOUD0` trong `index.html`, để ai cài app cũng có sẵn cấu hình.
 5. Trong app: **Cài đặt → Tạo tài khoản / Đăng nhập**. Mỗi email là một hồ sơ: đăng nhập email khác thì máy tải dữ liệu của email đó (dữ liệu email cũ vẫn trên server).
 
-Publishable key (anon key) được thiết kế để đặt công khai trong app. Dữ liệu được bảo vệ bằng Row Level Security: mỗi tài khoản chỉ đọc và ghi được dòng của chính mình, và không có quyền xoá.
+Publishable key (anon key) được thiết kế để đặt công khai trong app. Dữ liệu được bảo vệ bằng Row Level Security: mỗi tài khoản chỉ đọc và ghi được dòng của chính mình, và không có quyền xoá. Riêng tab Nhóm, người cùng nhóm đọc được bản tóm tắt buổi tập của nhau (xem **Nhóm hoạt động thế nào**).
 
 ### Bảo mật
 
@@ -84,6 +91,14 @@ Publishable key (anon key) được thiết kế để đặt công khai trong a
   - Supabase chưa chạy SQL mới thì app tự dùng cách cũ, nên cập nhật app trước hay chạy SQL trước đều được.
   - Máy chưa cập nhật app vẫn ghi vào `ggym_docs`; app mới kiểm tra `rev` của dòng đó mỗi lần đồng bộ và gộp vào nếu nó đổi.
 - App tự đồng bộ khi mở, khi quay lại app, khi có mạng trở lại và vài giây sau mỗi thay đổi. Có thêm nút **Đồng bộ ngay** trong Cài đặt.
+
+### Nhóm hoạt động thế nào
+
+- Cần chạy `supabase/ggym.sql` bản mới. Chưa chạy thì tab Nhóm báo thiếu bảng, các tab khác vẫn dùng bình thường.
+- Dữ liệu gốc trong `ggym_items` vẫn chỉ chủ tài khoản đọc được. App gửi bản tóm tắt từng buổi sang `ggym_posts`; nhóm, thành viên và lượt cụng tạ nằm ở `ggym_groups`, `ggym_members`, `ggym_kudos`.
+- Bốn bảng này không mở quyền đọc / ghi trực tiếp. App chỉ gọi các hàm `ggym_group_*`, hàm nào cũng tự kiểm tra người gọi và nhóm của họ. Supabase Advisor sẽ nhắc về `SECURITY DEFINER`, đó là chủ ý.
+- Sau mỗi lần đồng bộ, app so các buổi trên máy với buổi đang có trong nhóm rồi chỉ gửi phần mới, đã sửa hoặc đã xoá. Bản tải gần nhất được giữ trên máy để xem khi offline.
+- Người quản lý project Supabase xem được mọi dữ liệu đã đồng bộ, kể cả số đo; nên nói trước với bạn bè dùng chung.
 
 ### Phân tích dữ liệu (SQL / Power BI)
 
@@ -116,12 +131,13 @@ js/pc-body.js         tab Cơ thể trên máy tính (5 chế độ xem)
 js/sheet.js           sheet, toast, chọn bài, kết thúc buổi
 js/io.js              sao lưu / khôi phục, nhập Excel / CSV, Cài đặt
 js/sync.js            đồng bộ Supabase (mỗi mục 1 dòng, tự dùng cách cũ khi chưa có bảng)
+js/group.js           tab Nhóm: tải / gửi tóm tắt buổi tập, mã mời, cụng tạ
 js/main.js            hành động, sự kiện, cử chỉ, đồng hồ, khởi động
 sw.js                 service worker: chạy offline, tự cập nhật
 manifest.webmanifest  thông tin cài đặt PWA
 icons/                biểu tượng app
 img/                  ảnh minh hoạ động tác (2 khung / bài)
-supabase/ggym.sql     bảng, RLS, trigger, chuyển dữ liệu cũ, view phân tích
+supabase/ggym.sql     bảng, RLS, trigger, chuyển dữ liệu cũ, view phân tích, bảng và hàm của tab Nhóm
 ```
 
 Các file JS là script thường (không phải module), dùng chung phạm vi toàn cục và chạy theo thứ tự trong `index.html`: file sau dùng được hàm / biến của file trước. Khi thêm file mới, thêm vào cả `index.html` và danh sách `SHELL` trong `sw.js`. **Mỗi lần sửa bất kỳ file nào, tăng số `CACHE` trong `sw.js`**, nếu không máy đã cài sẽ tiếp tục dùng bản cũ trong cache.

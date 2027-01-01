@@ -242,3 +242,279 @@ cross join lateral (select d.data) as bb(b)
 where d.kind = 'body';
 
 revoke all on public.ggym_live, public.ggym_workouts, public.ggym_sets, public.ggym_body from anon;
+
+-- =====================================================================
+-- Tab Nhóm: vài người bạn cùng theo dõi tuần tập của nhau.
+--
+-- Dữ liệu gốc (ggym_items) KHÔNG mở cho ai khác. App chỉ gửi bản tóm tắt buổi tập
+-- (tên buổi, giờ, số phút, số set, kỷ lục) sang ggym_posts; cân nặng, số đo và
+-- từng set không bao giờ nằm trong các bảng này.
+--
+-- Cả 4 bảng bật RLS, không có policy và thu hồi hết quyền bảng: app chỉ đi qua các hàm
+-- ggym_group_* bên dưới. Các hàm là SECURITY DEFINER nên hàm nào cũng tự kiểm tra
+-- auth.uid() và nhóm của người gọi; chỉ người đã đăng nhập được gọi.
+-- (Supabase Advisor sẽ nhắc "signed-in users can execute SECURITY DEFINER function":
+--  đây là chủ ý, vì các hàm này chính là API của tab Nhóm.)
+-- =====================================================================
+create table if not exists public.ggym_groups (
+  id         uuid        primary key default gen_random_uuid(),
+  name       text        not null check (char_length(name) between 1 and 40),
+  code       text        not null unique check (code ~ '^[A-Z2-9]{8}$'),
+  owner      uuid        references auth.users (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists ggym_groups_owner on public.ggym_groups (owner);
+
+-- mỗi người ở tối đa 1 nhóm (khoá chính là user_id)
+create table if not exists public.ggym_members (
+  user_id   uuid        primary key references auth.users (id) on delete cascade,
+  group_id  uuid        not null references public.ggym_groups (id) on delete cascade,
+  name      text        not null check (char_length(name) between 1 and 20),
+  goal      smallint    not null default 3 check (goal between 1 and 7),
+  joined_at timestamptz not null default now()
+);
+create index if not exists ggym_members_group on public.ggym_members (group_id);
+
+-- tóm tắt buổi tập; rời nhóm thì xoá theo. day = ngày theo giờ trên máy người tập
+create table if not exists public.ggym_posts (
+  user_id  uuid        not null references public.ggym_members (user_id) on delete cascade,
+  id       text        not null check (length(id) between 1 and 100),
+  u        bigint      not null default 0,
+  name     text        not null default '',
+  day      date        not null,
+  start_at timestamptz not null,
+  mins     integer     not null default 0,
+  sets     integer     not null default 0,
+  npr      integer     not null default 0,
+  prs      jsonb       not null default '[]'::jsonb,
+  primary key (user_id, id)
+);
+create index if not exists ggym_posts_user_day on public.ggym_posts (user_id, day);
+
+-- cụng tạ: from_id cụng tạ cho buổi (user_id, post_id)
+create table if not exists public.ggym_kudos (
+  user_id    uuid        not null,
+  post_id    text        not null,
+  from_id    uuid        not null references public.ggym_members (user_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id, from_id),
+  foreign key (user_id, post_id) references public.ggym_posts (user_id, id) on delete cascade
+);
+create index if not exists ggym_kudos_from on public.ggym_kudos (from_id);
+
+alter table public.ggym_groups  enable row level security;
+alter table public.ggym_members enable row level security;
+alter table public.ggym_posts   enable row level security;
+alter table public.ggym_kudos   enable row level security;
+revoke all on public.ggym_groups, public.ggym_members, public.ggym_posts, public.ggym_kudos
+  from public, anon, authenticated;
+
+-- Một người rời nhóm / bị mời ra / xoá tài khoản: nhóm hết người thì xoá nhóm,
+-- trưởng nhóm đi thì người vào sớm nhất lên thay.
+create or replace function public.ggym_members_gone() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.ggym_members m where m.group_id = old.group_id) then
+    delete from public.ggym_groups g where g.id = old.group_id;
+  else
+    update public.ggym_groups g
+    set owner = (select m.user_id from public.ggym_members m
+                 where m.group_id = g.id order by m.joined_at, m.user_id limit 1)
+    where g.id = old.group_id
+      and not exists (select 1 from public.ggym_members m where m.group_id = g.id and m.user_id = g.owner);
+  end if;
+  return null;
+end $$;
+
+drop trigger if exists ggym_members_gone on public.ggym_members;
+create trigger ggym_members_gone after delete on public.ggym_members
+  for each row execute function public.ggym_members_gone();
+
+-- Mã mời 8 ký tự, 32 chữ số dễ đọc (không có 0, 1, I, O) = 40 bit ngẫu nhiên, không đoán mò được.
+-- Lấy từ gen_random_uuid(); bỏ byte 6 và 8 vì hai byte đó có bit cố định.
+create or replace function public.ggym_new_code() returns text
+language sql volatile set search_path = '' as $$
+  select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', get_byte(r.b, i) % 32 + 1, 1), '' order by i)
+  from (select uuid_send(gen_random_uuid()) as b) r, unnest(array[0, 1, 2, 3, 4, 5, 9, 10]) as i
+$$;
+
+-- Mọi thứ tab Nhóm cần, trong 1 lần gọi. since = ngày sớm nhất cần xem buổi tập (tối đa 21 ngày trước).
+--   weeks = số ngày tập theo tuần (thứ Hai) của từng người, để tính chuỗi tuần
+--   mine  = các buổi của mình đang có trên server (id → u), app so với máy để biết cần gửi gì
+create or replace function public.ggym_group_get(since date default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  g  public.ggym_groups;
+  d0 date := greatest(coalesce(since, current_date - 14), current_date - 21);
+begin
+  if me is null then raise exception 'Chưa đăng nhập' using errcode = '28000'; end if;
+  select gr.* into g from public.ggym_groups gr
+  join public.ggym_members m on m.group_id = gr.id where m.user_id = me;
+  if not found then return jsonb_build_object('group', null); end if;
+
+  return jsonb_build_object(
+    'me', me,
+    'group', jsonb_build_object('name', g.name, 'code', g.code, 'owner', g.owner),
+    'members', (
+      select jsonb_agg(jsonb_build_object('id', m.user_id, 'name', m.name, 'goal', m.goal,
+                                          'joined', floor(extract(epoch from m.joined_at) * 1000))
+                       order by m.joined_at, m.user_id)
+      from public.ggym_members m where m.group_id = g.id),
+    'posts', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'by', p.user_id, 'id', p.id, 'name', p.name, 'day', p.day,
+               'start', floor(extract(epoch from p.start_at) * 1000),
+               'mins', p.mins, 'sets', p.sets, 'npr', p.npr, 'prs', p.prs,
+               'kudos', (select coalesce(jsonb_agg(k.from_id order by k.created_at), '[]'::jsonb)
+                         from public.ggym_kudos k where k.user_id = p.user_id and k.post_id = p.id))
+             order by p.start_at desc), '[]'::jsonb)
+      from (select po.* from public.ggym_posts po
+            join public.ggym_members m on m.user_id = po.user_id
+            where m.group_id = g.id and po.day >= d0
+            order by po.start_at desc limit 200) p),
+    'weeks', (
+      select coalesce(jsonb_agg(jsonb_build_object('by', w.user_id, 'wk', w.wk, 'n', w.n)), '[]'::jsonb)
+      from (select po.user_id, date_trunc('week', po.day)::date as wk, count(distinct po.day) as n
+            from public.ggym_posts po join public.ggym_members m on m.user_id = po.user_id
+            where m.group_id = g.id and po.day >= current_date - 371
+            group by 1, 2) w),
+    'mine', (
+      select coalesce(jsonb_object_agg(po.id, po.u), '{}'::jsonb)
+      from public.ggym_posts po where po.user_id = me)
+  );
+end $$;
+
+create or replace function public.ggym_group_create(group_name text, my_name text, my_goal integer) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); gid uuid;
+begin
+  if me is null then raise exception 'Chưa đăng nhập' using errcode = '28000'; end if;
+  if exists (select 1 from public.ggym_members m where m.user_id = me) then
+    raise exception 'Bạn đang ở trong một nhóm rồi, rời nhóm đó trước đã';
+  end if;
+  insert into public.ggym_groups (name, code, owner)
+  values (left(btrim(group_name), 40), public.ggym_new_code(), me) returning id into gid;
+  insert into public.ggym_members (user_id, group_id, name, goal)
+  values (me, gid, left(btrim(my_name), 20), my_goal);
+end $$;
+
+create or replace function public.ggym_group_join(invite text, my_name text, my_goal integer) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); gid uuid;
+begin
+  if me is null then raise exception 'Chưa đăng nhập' using errcode = '28000'; end if;
+  if exists (select 1 from public.ggym_members m where m.user_id = me) then
+    raise exception 'Bạn đang ở trong một nhóm rồi, rời nhóm đó trước đã';
+  end if;
+  -- khoá dòng nhóm để hai người vào cùng lúc không vượt giới hạn
+  select g.id into gid from public.ggym_groups g
+  where g.code = upper(regexp_replace(invite, '[^A-Za-z0-9]', '', 'g')) for update;
+  if gid is null then raise exception 'Mã mời không đúng hoặc đã đổi'; end if;
+  if (select count(*) from public.ggym_members m where m.group_id = gid) >= 10 then
+    raise exception 'Nhóm đã đủ 10 người';
+  end if;
+  insert into public.ggym_members (user_id, group_id, name, goal)
+  values (me, gid, left(btrim(my_name), 20), my_goal);
+end $$;
+
+-- đổi tên / mục tiêu của mình; group_name chỉ có tác dụng với trưởng nhóm
+create or replace function public.ggym_group_save(my_name text, my_goal integer, group_name text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'Chưa đăng nhập' using errcode = '28000'; end if;
+  update public.ggym_members m set name = left(btrim(my_name), 20), goal = my_goal where m.user_id = me;
+  if not found then raise exception 'Bạn không còn ở trong nhóm'; end if;
+  if group_name is not null then
+    update public.ggym_groups g set name = left(btrim(group_name), 40) where g.owner = me;
+  end if;
+end $$;
+
+-- rời nhóm: các buổi đã chia sẻ và lượt cụng tạ của mình bị xoá theo (on delete cascade)
+create or replace function public.ggym_group_leave() returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'Chưa đăng nhập' using errcode = '28000'; end if;
+  delete from public.ggym_members m where m.user_id = me;
+end $$;
+
+-- trưởng nhóm: đổi mã mời; có member thì mời người đó ra (mã cũng đổi để không vào lại bằng mã cũ)
+create or replace function public.ggym_group_recode(member uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); gid uuid;
+begin
+  if me is null then raise exception 'Chưa đăng nhập' using errcode = '28000'; end if;
+  select g.id into gid from public.ggym_groups g
+  join public.ggym_members m on m.group_id = g.id and m.user_id = me where g.owner = me;
+  if gid is null then raise exception 'Chỉ trưởng nhóm làm được việc này'; end if;
+  if member = me then raise exception 'Muốn ra khỏi nhóm thì bấm Rời nhóm'; end if;
+  update public.ggym_groups g set code = public.ggym_new_code() where g.id = gid;
+  delete from public.ggym_members m where m.user_id = member and m.group_id = gid;
+end $$;
+
+-- gửi tóm tắt buổi tập của chính mình; gone = id các buổi đã xoá.
+-- Chỉ nhận buổi từ tuần vào nhóm trở đi, bản gửi lên cũ hơn bản đang có thì bỏ qua.
+create or replace function public.ggym_group_post(items jsonb, gone text[] default '{}') returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); since timestamptz;
+begin
+  if me is null then raise exception 'Chưa đăng nhập' using errcode = '28000'; end if;
+  select m.joined_at - interval '8 days' into since from public.ggym_members m where m.user_id = me;
+  if since is null then raise exception 'Bạn không còn ở trong nhóm'; end if;
+  if jsonb_typeof(items) is distinct from 'array' or jsonb_array_length(items) > 200 then
+    raise exception 'Dữ liệu buổi tập không hợp lệ';
+  end if;
+  delete from public.ggym_posts p where p.user_id = me and p.id = any (gone);
+  insert into public.ggym_posts as p (user_id, id, u, name, day, start_at, mins, sets, npr, prs)
+  select me, x ->> 'id', (x ->> 'u')::bigint, left(coalesce(x ->> 'name', ''), 60),
+         (x ->> 'day')::date, to_timestamp((x ->> 'start')::double precision / 1000),
+         least(greatest((x ->> 'mins')::integer, 0), 1440), least(greatest((x ->> 'sets')::integer, 0), 999),
+         least(greatest((x ->> 'npr')::integer, 0), 999),
+         (select coalesce(jsonb_agg(jsonb_build_object('n', left(q.r ->> 'n', 80), 'v', left(q.r ->> 'v', 30))), '[]'::jsonb)
+          from (select r from jsonb_array_elements(
+                  case when jsonb_typeof(x -> 'prs') = 'array' then x -> 'prs' else '[]'::jsonb end) as r limit 3) q)
+  from jsonb_array_elements(items) as x
+  where to_timestamp((x ->> 'start')::double precision / 1000) between since and now() + interval '1 day'
+    and (x ->> 'day')::date between since::date and current_date + 2
+  on conflict (user_id, id) do update
+  set u = excluded.u, name = excluded.name, day = excluded.day, start_at = excluded.start_at,
+      mins = excluded.mins, sets = excluded.sets, npr = excluded.npr, prs = excluded.prs
+  where excluded.u >= p.u;
+end $$;
+
+-- cụng tạ / bỏ cụng tạ cho buổi của người khác trong cùng nhóm
+create or replace function public.ggym_group_kudos(member uuid, post text, give boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'Chưa đăng nhập' using errcode = '28000'; end if;
+  if member = me or not exists (
+    select 1 from public.ggym_posts p
+    join public.ggym_members a on a.user_id = p.user_id
+    join public.ggym_members b on b.group_id = a.group_id and b.user_id = me
+    where p.user_id = member and p.id = post
+  ) then raise exception 'Buổi tập này không còn trong nhóm'; end if;
+  if give then
+    insert into public.ggym_kudos (user_id, post_id, from_id) values (member, post, me) on conflict do nothing;
+  else
+    delete from public.ggym_kudos k where k.user_id = member and k.post_id = post and k.from_id = me;
+  end if;
+end $$;
+
+-- Postgres mặc định cho mọi người chạy hàm mới: thu hồi hết rồi chỉ cấp cho người đã đăng nhập.
+revoke execute on function
+  public.ggym_members_gone(), public.ggym_new_code(),
+  public.ggym_group_get(date), public.ggym_group_create(text, text, integer), public.ggym_group_join(text, text, integer),
+  public.ggym_group_save(text, integer, text), public.ggym_group_leave(), public.ggym_group_recode(uuid),
+  public.ggym_group_post(jsonb, text[]), public.ggym_group_kudos(uuid, text, boolean)
+from public, anon, authenticated;
+grant execute on function
+  public.ggym_group_get(date), public.ggym_group_create(text, text, integer), public.ggym_group_join(text, text, integer),
+  public.ggym_group_save(text, integer, text), public.ggym_group_leave(), public.ggym_group_recode(uuid),
+  public.ggym_group_post(jsonb, text[]), public.ggym_group_kudos(uuid, text, boolean)
+to authenticated;
+
+-- báo PostgREST nạp lại danh sách hàm ngay, không phải chờ
+notify pgrst, 'reload schema';

@@ -305,5 +305,5 @@ const R0=[
 ];
 const seed=()=>({v:1,exercises:LIB.map(([id,name,group,ref])=>ref?{id,name,group,ref}:{id,name,group}),
  routines:R0.map(([name,days,items])=>({id:uid(),name,days,items:items.map(([exId,sets])=>({exId,sets}))})),
- workouts:[],body:[],active:null,restBy:{},settings:{rest:90,sound:true,wake:true,hintOff:false}});
+ workouts:[],body:[],del:{},active:null,restBy:{},settings:{rest:90,sound:true,wake:true,hintOff:false}});
 

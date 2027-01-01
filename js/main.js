@@ -12,6 +12,7 @@ function bodySave(id,val,off,t,ok){const b=D.body.find(x=>x.id===id);if(!b)retur
 /* ---------- actions ---------- */
 const A={
  ...PC.acts,
+ ...GA,
  close:()=>closeSheet(),
  'cloud-edit':()=>{S.cfgEdit=true;settingsSheet()},
  'cloud-cfg':()=>{const url=($('#cf-url').value||'').trim().replace(/\/+$/,''),key=($('#cf-key').value||'').trim();
@@ -24,7 +25,7 @@ const A={
    if(j&&j.access_token){if(!(await adopt(j)))return;settingsSheet();await sync(true);settingsSheet()}else toast('Đã gửi email xác nhận — bấm link trong email rồi quay lại bấm Đăng nhập')}catch(e){toast(authMsg(e))}},
  /* đăng xuất: gửi nốt thay đổi lên server, giữ dữ liệu trên máy và ghi nhớ nó là của email nào */
  'au-out':()=>confirmSheet('Đăng xuất khỏi tài khoản đồng bộ? Dữ liệu vẫn để trên máy để xem offline; đăng nhập lại email này thì dùng tiếp, đăng nhập email khác thì máy sẽ tải dữ liệu của email đó.','Đăng xuất',async()=>{
-  const out=async()=>{const a=getAuth()||{},sy=D.sync||{};try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}setAuth(null);D.sync={uid:sy.uid||a.uid,email:a.email};saveRaw();toast('Đã đăng xuất')};
+  const out=async()=>{const a=getAuth()||{},sy=D.sync||{};try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}setAuth(null);gClear();D.sync={uid:sy.uid||a.uid,email:a.email};saveRaw();gRender();toast('Đã đăng xuất')};
   if(D.sync&&D.sync.dirty){toast('Đang gửi nốt thay đổi…');await sync();if(D.sync&&D.sync.dirty)return confirmSheet('Chưa gửi được các thay đổi mới nhất lên server (có thể đang mất mạng). Vẫn đăng xuất? Thay đổi chỉ còn trên máy này, và sẽ mất nếu sau đó đăng nhập email khác.','Vẫn đăng xuất',out)}
   out()}),
  'sync-now':()=>sync(true),
@@ -34,7 +35,7 @@ const A={
   try{await navigator.clipboard.writeText(url);toast('Đã chép link: '+url)}catch(e){toast('Link app: '+url)}},
 
  'cf-ok':()=>{const f=S.cf;S.cf=null;closeSheet();f&&f()},
- tab:d=>{if(S.view==='routine')S.view=null;if(d.t===S.tab&&S.tab==='ex')S.exId=null;S.tab=d.t;render();scrollTo(0,0)},
+ tab:d=>{if(S.view==='routine')S.view=null;if(d.t===S.tab&&S.tab==='ex')S.exId=null;S.tab=d.t;render();scrollTo(0,0);if(d.t==='group'){const c=gCache();if(getAuth()&&(!c||gErr||Date.now()-c.at>2e4))groupSync()}},
  settings:()=>settingsSheet(),
  'hint-off':()=>{D.settings.hintOff=true;save();render()},
  'bk-later':()=>{markBackup(Date.now()-BKD+7*864e5);render()},

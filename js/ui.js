@@ -15,7 +15,7 @@ function render(){
  document.body.classList.toggle('pch',pc);
  let h='';bodyDraft();
  if(pc)PC.mount();else if(inWk)h=vWorkout();else if(S.view==='routine')h=vRoutine();
- else if(S.tab==='history')h=vHistory();else if(S.tab==='ex')h=S.exId?vExDetail():vExList();else if(S.tab==='body')h=vBody();else h=vHome();
+ else if(S.tab==='history')h=vHistory();else if(S.tab==='ex')h=S.exId?vExDetail():vExList();else if(S.tab==='body')h=vBody();else if(S.tab==='group')h=vGroup();else h=vHome();
  if(!pc){$('#view').innerHTML=h;if(S.bed)bodyFill()}
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab&&S.view!=='routine'));
  const mini=$('#mini');
