@@ -189,14 +189,13 @@ const CTL={log:()=>`<span class="k"><b>${D.workouts.length}</b>buổi</span><spa
  data:()=>`<button class="btn sm" data-act="p-csv">Tải CSV</button>`};
 const VF={log:vLog,stats:vStats,year:vYear,muscle:vMuscle,cmp:vCmp,data:vData};
 /* các tab có giao diện PC. t: tên; act: hành động đổi view; vs / cur: danh sách view và view đang mở; vf: hàm vẽ từng view;
-   ctl: phần điều khiển bên phải; n: số mục dữ liệu; sel: mục đang chọn trong danh sách; pre / post: trước và sau khi thay HTML */
+   ctl: phần điều khiển bên phải; n: số mục dữ liệu; sel: mục đang chọn trong danh sách; post: chạy sau khi thay HTML */
 const SC={history:{t:'Lịch sử',act:'hv',vs:VS,cur,vf:VF,ctl:CTL,n:()=>D.workouts.length,sel:v=>v==='log'?S.wid:null,post:v=>{if(v==='data')table();draw()},draw}};
 const has=t=>!!SC[t];
 let lastV='',lastW=null;
 function mount(){const sc=SC[S.tab],v=sc.cur(),root=$('#view'),keep=lastV===S.tab+v&&$('.pb',root),pos={},ae=document.activeElement;
  if(keep){$$('[data-p]',root).forEach(e=>pos[e.dataset.p]=[e.scrollTop,e.scrollLeft]);pos.pb=[keep.scrollTop,0]}
  const fk=ae&&root.contains(ae)?{id:ae.id,d:Object.assign({},ae.dataset),s:ae.matches('input')?[ae.selectionStart,ae.selectionEnd]:null}:null;
- if(sc.pre)sc.pre(root);
  const h=sc.vf[v]();
  root.innerHTML=`<header class="ph"><h1>${sc.t}</h1><div class="seg">${opts(sc.vs,sc.act,v)}</div>${sc.n()?`<div class="ctl">${sc.ctl[v]()}</div>`:''}</header><div class="pb v-${v}">${h}</div>`;
  tipOff();sc.post(v);

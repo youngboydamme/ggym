@@ -51,7 +51,7 @@ function mark(c,t){const b=c.o.lab,p=t==null?null:c.pts.filter(p=>p.x<=t+DMS/2).
 
 /* ---------- 1. Tổng quan: form ghi, danh sách lần đo, chi tiết lần đo đang chọn ---------- */
 let selI=0;
-const form=s=>`<div class="bf"><div class="ch"><h2>Ghi số đo</h2><button class="link" data-act="pb-clr">Xoá trắng</button></div>${bodyForm(s)}</div>`;
+const form=s=>{const e=bodyEd();return `<div class="bf"><div class="ch">${e?`<h2>Sửa lần đo ${dy(e.d)}</h2><button class="link" data-act="body-cancel">Huỷ sửa</button>`:'<h2>Ghi số đo</h2><button class="link" data-act="pb-clr">Xoá trắng</button>'}</div>${bodyForm(s)}</div>`};
 function vNow(){const s=asc(),nw=s.slice().reverse();
  if(!s.length)return `<div class="pane side" data-p="side">${form(s)}</div><p class="empty">Chưa có số đo nào.<br>Điền cân nặng rồi bấm Ghi số đo, hoặc nhập từ Excel / CSV.</p>`;
  /* lần đo đang chọn vừa bị xoá: chọn lần kế bên */
@@ -155,22 +155,19 @@ function draw(){CH=[];const v=cur(),s=asc();if(!s.length)return;
   line($('#pb-main'),l.map(y=>({x:y.d,y:y[m.k],id:y.id})),{x,m,big:1,sel:b?b.d:0,t:y=>bmFmt(m,y),a:'Biểu đồ '+m.l,click:p=>{S.bid=p.id;render()},
    tip:p=>{const i=l.findIndex(y=>y.id===p.id),q=l[i-1],d=q?bmRound(m,p.y-q[m.k]):0;return fmtDate(p.x)+'\n'+val(m,p.y)+(q?`\n${d>0?'+':d<0?'−':''}${bmFmt(m,Math.abs(d))} so với ${dy(q.d)}`:'')}})}
  if(v==='multi')for(const c of MU){const e=$('#'+c.id);if(e)line(e,c.pts,Object.assign({},c.o,{lab:$('.bv',e.parentElement)}))}}
-const inputs=()=>$$('.bform input',$('#view'));
-/* S.bdr: số đang gõ dở {mã ô: giá trị}; 0 = vừa ghi xong, để trống form */
-const pre=()=>{if(S.bdr===0){S.bdr=null;return}const l=inputs();if(!l.length)return;const o={};let any=false;for(const i of l){o[i.id]=i.value;if(i.value&&i.id!=='bd')any=true}S.bdr=any?o:null};
-const post=()=>{if(S.bdr)for(const i of inputs())if(S.bdr[i.id]!=null)i.value=S.bdr[i.id];draw()};
+const post=()=>{bodyFill();draw()};
 const days=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((b-a)/DMS)};
 const CTL={now:()=>{const s=asc(),d=days(s[s.length-1].d),n=s.filter(isIB).length;return `<span class="k"><b>${s.length}</b>lần đo</span>${n?`<span class="k"><b>${n}</b>phiếu InBody</span>`:''}<span class="k">${d>0?`<b>${d}</b>ngày từ lần cuối`:'đã đo hôm nay'}</span>`},
  multi:RG,
  seg:()=>`<div class="seg">${opts([['ln','Nạc'],['ft','Mỡ']],'pb-k',S.bk==='ft'?'ft':'ln')}</div><div class="seg">${opts([['prev','So lần trước'],['first','So lần đầu']],'pb-b',S.bb==='first'?'first':'prev')}</div>`,
  cmp:()=>`<div class="seg">${opts(kinds().map(k=>[k,KF[k][0]]),'pb-f',kf())}</div>`,
  data:()=>'<button class="btn sm" data-act="pb-csv">Tải CSV</button>'};
-PC.SC.body={t:'Cơ thể',act:'pb-v',vs:VS,cur,vf:{now:vNow,multi:vMulti,seg:vSeg,cmp:vCmp,data:vData},ctl:CTL,n:()=>D.body.length,sel:v=>v==='now'?S.bid:null,pre,post,draw};
+PC.SC.body={t:'Cơ thể',act:'pb-v',vs:VS,cur,vf:{now:vNow,multi:vMulti,seg:vSeg,cmp:vCmp,data:vData},ctl:CTL,n:()=>D.body.length,sel:v=>v==='now'?S.bid:null,post,draw};
 
 /* mở một lần đo từ bất kỳ view nào */
 PC.body=b=>{S.bid=b.id;S.bv='now';render()};
 /* sau khi bấm Sửa: đưa form vào tầm nhìn, con trỏ ở ô có số đầu tiên */
-PC.toForm=()=>{const p=$('[data-p=side]');if(p)p.scrollTop=0;const i=inputs().find(i=>i.value&&i.id!=='bd');if(i){i.focus({preventScroll:true});i.select()}};
+PC.toForm=()=>{const p=$('[data-p=side]');if(p)p.scrollTop=0;const i=bodyInputs().find(i=>i.value&&i.id!=='bd');if(i){i.focus({preventScroll:true});i.select()}};
 Object.assign(PC.acts,{
  'pb-v':d=>{again('bv',d.k)},
  'pb-r':d=>again('br',+d.k),

@@ -35,6 +35,7 @@ App có 4 tab: **Tập**, **Lịch sử**, **Bài tập**, **Cơ thể**, cùng 
 - Cân nặng và % mỡ theo thời gian
 - Chỉ số InBody: cơ xương, mỡ, mỡ nội tạng, nước, BMR, điểm InBody…, nạc / mỡ từng vùng
 - Số đo các vòng (cm): eo, hông/mông, ngực, vai, đùi và bắp tay tách trái / phải
+- Sửa lần đo cũ: ô để trống thì bỏ chỉ số đó, đổi ngày thì dời lần đo; ngày mới đã có lần đo khác thì hỏi trước khi gộp
 - Nhập hàng loạt từ Excel / CSV, có file mẫu
 - Trên máy tính (cửa sổ rộng từ 1024px) có giao diện riêng, 5 chế độ xem:
   - **Tổng quan**: form ghi số đo, danh sách lần đo và chi tiết lần đang chọn cạnh nhau; cân nặng đổi do mỡ hay do nạc

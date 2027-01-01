@@ -1,4 +1,14 @@
 // GGym — hành động, sự kiện, cử chỉ, đồng hồ, khởi động
+/* ghi lại lần đo đang sửa. val: số trong form, off: chỉ số vừa bị xoá trống (bỏ khỏi lần đo), t: ngày trong form (khác ngày cũ thì dời).
+   Mỗi ngày một lần đo: ngày mới đã có lần đo khác thì hỏi rồi mới gộp, lần đang sửa được ưu tiên */
+function bodySave(id,val,off,t,ok){const b=D.body.find(x=>x.id===id);if(!b)return;
+ const mv=dayKey(t)!==dayKey(b.d),o=mv&&D.body.find(x=>x!==b&&dayKey(x.d)===dayKey(t));
+ if(!BM.some(m=>val[m.k]||(b[m.k]&&!off.includes(m.k))))return toast('Cần ít nhất một số đo. Muốn bỏ hết thì xoá lần đo này');
+ if(o&&!ok)return confirmSheet(`Ngày ${fmtDate(t)} đã có một lần đo. Gộp hai lần làm một? Chỉ số nào cả hai cùng có thì lấy số bạn đang sửa.`,'Gộp hai lần đo',()=>bodySave(id,val,off,t,true));
+ for(const k of off)delete b[k];Object.assign(b,val);
+ if(o){for(const m of BM)if(o[m.k]&&!b[m.k])b[m.k]=o[m.k];tomb(o.id);D.body=D.body.filter(x=>x!==o)}
+ if(mv)b.d=t;b.bf=b.bf||0;b.u=Date.now();S.bid=b.id;S.bed=null;S.bdr=0;
+ save();render();toast(o?'Đã gộp vào lần đo ngày '+dm(t):mv?'Đã dời lần đo sang ngày '+dm(t):'Đã lưu thay đổi')}
 /* ---------- actions ---------- */
 const A={
  ...PC.acts,
@@ -104,19 +114,22 @@ const A={
  sp:d=>{S.sp=+d.k;render()},
  sm:d=>{S.sm=d.k;render()},
  bm:d=>{S.bm=d.k;render()},
- 'body-add':()=>{const v=$('#bd').value,val={};
-  for(const m of BM){const el=$('#b-'+m.k);const x=el?num(el.value):0;if(!x)continue;if(!(x>=m.lo&&x<=m.hi))return toast(m.l+' không hợp lệ');val[m.k]=x}
-  const p=(v||ymd(new Date())).split('-').map(Number),t=new Date(p[0],p[1]-1,p[2],12).getTime();
+ 'body-add':()=>{const v=$('#bd').value,val={},ed=bodyEd(),off=[];
+  for(const m of BM){const el=$('#b-'+m.k);if(!el)continue;if(ed&&!el.value.trim()){if(S.bed.ks.includes(m.k))off.push(m.k);continue}
+   const x=num(el.value);if(!x&&!ed)continue;if(!(x>=m.lo&&x<=m.hi))return toast(m.l+' không hợp lệ');val[m.k]=x}
+  const p=(v||ymd(ed?new Date(ed.d):new Date())).split('-').map(Number),t=new Date(p[0],p[1]-1,p[2],12).getTime();
+  if(ed)return bodySave(ed.id,val,off,t);
   const ex=D.body.find(b=>dayKey(b.d)===dayKey(t));
   if(!Object.keys(val).length)return toast('Nhập ít nhất một số đo');
   if(ex){Object.assign(ex,val);ex.u=Date.now();S.bid=ex.id;toast('Đã cập nhật số đo ngày '+dm(t))}else{const nb=Object.assign({id:uid(),u:Date.now(),d:t,bf:0},val);D.body.push(nb);S.bid=nb.id;toast('Đã ghi số đo')}
-  S.bdr=0; // PC: ghi xong thì xoá trắng form
+  S.bed=null;S.bdr=0; // ghi xong thì xoá trắng form
   save();render()},
  'body-open':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;if(PC.on())return PC.body(b);
   sheet(`<h3>${fmtDate(b.d)}</h3><table class="cmp" style="margin-bottom:8px"><tbody>${BM.filter(m=>m.g!=='seg'&&b[m.k]).map(m=>`<tr><td>${m.l}<small>${m.en}</small></td><td><b>${bmFmt(m,b[m.k])}</b> <span class="mute small">${m.u}</span></td></tr>`).join('')}</tbody></table>${hasSeg(b)?`<p class="lbl">Từng vùng</p>${segTable(b,null)}<div style="height:10px"></div>`:''}
   <button class="btn block" data-act="body-edit" data-id="${esc(b.id)}">Sửa lần đo này</button><button class="btn block danger" style="background:none" data-act="body-del" data-id="${esc(b.id)}">Xoá lần đo này</button>`)},
- 'body-edit':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;closeSheet();S.bmore=isIB(b);S.bseg=hasSeg(b);S.btape=hasTape(b);if(PC.on()){S.bid=b.id;S.bv='now'}render();
-  for(const m of BM){const el=$('#b-'+m.k);if(el)el.value=b[m.k]?fx(b[m.k]):''}$('#bd').value=ymd(new Date(b.d));if(PC.on())PC.toForm();scrollTo(0,0);toast('Sửa số rồi bấm Ghi số đo')},
+ 'body-edit':d=>{const b=D.body.find(x=>x.id===d.id);if(!b)return;closeSheet();S.bmore=isIB(b);S.bseg=hasSeg(b);S.btape=hasTape(b);S.bed={id:b.id,ks:BM.filter(m=>b[m.k]).map(m=>m.k)};S.bdr=0;if(PC.on()){S.bid=b.id;S.bv='now'}render();
+  if(PC.on())PC.toForm();scrollTo(0,0);toast('Sửa số rồi bấm Lưu thay đổi')},
+ 'body-cancel':()=>{S.bed=null;S.bdr=0;render()},
  'bimp-tpl':()=>bodyTemplate(),
  'bimp-ok':()=>{const it=S.bimp||[];S.bimp=null;let n=0,u=0;const have=new Map(D.body.map(b=>[dayKey(b.d),b]));
   for(const x of it){const b=have.get(dayKey(x.d)),v=Object.assign({},x);delete v.d;

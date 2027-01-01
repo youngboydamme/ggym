@@ -13,10 +13,10 @@ function render(){
  document.body.classList.toggle('in-wk',!!inWk);
  const pc=!inWk&&S.view!=='routine'&&PC.has(S.tab)&&PC.on(); // Lịch sử, Cơ thể trên màn hình rộng: js/pc.js, js/pc-body.js
  document.body.classList.toggle('pch',pc);
- let h='';
+ let h='';bodyDraft();
  if(pc)PC.mount();else if(inWk)h=vWorkout();else if(S.view==='routine')h=vRoutine();
  else if(S.tab==='history')h=vHistory();else if(S.tab==='ex')h=S.exId?vExDetail():vExList();else if(S.tab==='body')h=vBody();else h=vHome();
- if(!pc)$('#view').innerHTML=h;
+ if(!pc){$('#view').innerHTML=h;if(S.bed)bodyFill()}
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab&&S.view!=='routine'));
  const mini=$('#mini');
  if(D.active&&!inWk){mini.hidden=false;mini.innerHTML=`<span>${D.active.editId?'Đang sửa':'Đang tập'} · ${esc(D.active.name)}</span><b class="elapsed"></b>`}else mini.hidden=true;
